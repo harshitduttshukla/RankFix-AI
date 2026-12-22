@@ -9,7 +9,7 @@ import type { AuditCheck, AuditDifficulty, AuditImpact, AuditSettings, AuditSeve
 export const SEVERITY_LABEL: Record<AuditSeverity, string> = { CRITICAL: "Critical error", WARNING: "Warning", RECOMMENDATION: "Recommendation" };
 const SEVERITY_CLASS: Record<AuditSeverity, string> = {
   CRITICAL: "bg-coral-bg text-coral border-coral-br",
-  WARNING: "bg-[#fbf3e4] text-[#8a5a12] border-[#eedcb8]",
+  WARNING: "bg-amber-bg text-amber border-amber-br",
   RECOMMENDATION: "bg-rest-bg text-rest border-rest-br",
 };
 const SEVERITY_ICON: Record<AuditSeverity, string> = { CRITICAL: "●", WARNING: "▲", RECOMMENDATION: "◆" };
@@ -68,7 +68,7 @@ export function IssueTitle({ check, count }: { check: Pick<AuditCheck, "unit" | 
 }
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const BAND_COLOR = { sound: "#15706a", quick_fixes: "#a8741c", structural: "#b9463a" } as const;
+const BAND_COLOR = { sound: "var(--teal)", quick_fixes: "var(--amber)", structural: "var(--coral)" } as const;
 
 /** Health score ring with the 70 / 90 band boundaries marked; the band is also written out. */
 export function ScoreDial({ score, band, previous }: { score: number; band: { key: keyof typeof BAND_COLOR; label: string }; previous: number | null }) {
@@ -82,13 +82,13 @@ export function ScoreDial({ score, band, previous }: { score: number; band: { ke
   return (
     <div className="flex items-center gap-5">
       <svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label={`Site health ${score} out of 100: ${band.label}`}>
-        <circle cx="64" cy="64" r={r} fill="none" stroke="#e7eae9" strokeWidth="10" strokeDasharray={`${c * arc} ${c}`} strokeLinecap="round" transform="rotate(135 64 64)" />
+        <circle cx="64" cy="64" r={r} fill="none" stroke="var(--line2)" strokeWidth="10" strokeDasharray={`${c * arc} ${c}`} strokeLinecap="round" transform="rotate(135 64 64)" />
         <circle
           cx="64" cy="64" r={r} fill="none" stroke={BAND_COLOR[band.key]} strokeWidth="10" strokeLinecap="round" transform="rotate(135 64 64)"
           strokeDasharray={`${c * arc * (score / 100)} ${c}`}
         />
         {[70, 90].map((v) => (
-          <line key={v} {...tick(v)} stroke="#ffffff" strokeWidth="2" />
+          <line key={v} {...tick(v)} stroke="var(--card)" strokeWidth="2" />
         ))}
         <text x="64" y="66" textAnchor="middle" className="fill-ink" style={{ font: "600 32px var(--font-sans)" }}>
           {score}
@@ -131,16 +131,16 @@ export function ScoreHistory({ points }: { points: { id: string; score: number; 
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>
         {[0, 50, 70, 90].map((g) => (
           <g key={g}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} stroke="#e7eae9" strokeWidth="1" strokeDasharray={g === 70 || g === 90 ? "3 3" : undefined} />
+            <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} stroke="var(--line2)" strokeWidth="1" strokeDasharray={g === 70 || g === 90 ? "3 3" : undefined} />
             <text x={pad.l - 4} y={y(g) + 3} textAnchor="end" className="fill-ink3" style={{ font: "10px var(--font-mono)" }}>
               {g}
             </text>
           </g>
         ))}
-        <path d={d} fill="none" stroke="#15706a" strokeWidth="2" strokeLinejoin="round" />
+        <path d={d} fill="none" stroke="var(--teal)" strokeWidth="2" strokeLinejoin="round" />
         {points.map((p, i) => (
           <g key={p.id}>
-            <circle cx={x(i)} cy={y(p.score)} r="4" fill="#15706a" stroke="#fff" strokeWidth="2" />
+            <circle cx={x(i)} cy={y(p.score)} r="4" fill="var(--teal)" stroke="var(--card)" strokeWidth="2" />
             <rect x={x(i) - 12} y={0} width={24} height={H} fill="transparent" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
           </g>
         ))}
@@ -148,7 +148,7 @@ export function ScoreHistory({ points }: { points: { id: string; score: number; 
         <text x={W - pad.r} y={H - 4} textAnchor="end" className="fill-ink3" style={{ font: "10px var(--font-mono)" }}>{date(points[points.length - 1]!.createdAt)}</text>
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute rounded border border-line bg-white px-2 py-1 text-[11.5px] text-ink shadow-sm" style={{ left: Math.min(x(hover) + 8, W - 90), top: Math.max(y(points[hover]!.score) - 30, 0) }}>
+        <div className="pointer-events-none absolute rounded border border-line bg-card px-2 py-1 text-[11.5px] text-ink shadow-sm" style={{ left: Math.min(x(hover) + 8, W - 90), top: Math.max(y(points[hover]!.score) - 30, 0) }}>
           <span className="font-mono font-medium">{points[hover]!.score}</span> · {new Date(points[hover]!.createdAt).toLocaleString()}
         </div>
       )}
@@ -253,7 +253,7 @@ export function ExplanationPanel({
   }, [onClose]);
   const e = check.explanation;
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/20" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-scrim" onClick={onClose}>
       <aside
         ref={ref}
         tabIndex={-1}
@@ -330,7 +330,7 @@ export function SettingsDialog({ websiteId, onClose, canEdit }: { websiteId: str
   const preset = [100, 500, 1000].filter((n) => !limits || n <= limits.maxPages);
   const lines = (v: string) => v.split("\n").map((x) => x.trim()).filter(Boolean);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/20 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-lg border border-line bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h2 id="settings-title" className="text-[16px] font-medium">Crawl settings</h2>
         <p className="mt-1 text-[12.5px] text-ink3">Saved for this website and used by every audit, including “Recrawl website”.</p>
@@ -349,7 +349,7 @@ export function SettingsDialog({ websiteId, onClose, canEdit }: { websiteId: str
                 <span className="text-[12.5px] font-medium text-ink2">Max pages</span>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   {preset.map((n) => (
-                    <button type="button" key={n} onClick={() => set({ maxPages: n })} className={`cursor-pointer rounded-md border px-3 py-1 text-[13px] ${s.maxPages === n ? "border-teal bg-teal-bg text-teal" : "border-line bg-white text-ink"}`}>
+                    <button type="button" key={n} onClick={() => set({ maxPages: n })} className={`cursor-pointer rounded-md border px-3 py-1 text-[13px] ${s.maxPages === n ? "border-teal bg-teal-bg text-teal" : "border-line bg-card text-ink"}`}>
                       {n}
                     </button>
                   ))}
@@ -373,7 +373,7 @@ export function SettingsDialog({ websiteId, onClose, canEdit }: { websiteId: str
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className="text-[12.5px] font-medium text-ink2">Crawl as</span>
-                  <select value={s.device} onChange={(e) => set({ device: e.target.value as AuditSettings["device"] })} className="w-full rounded-[5px] border border-line bg-white px-2 py-1.5 text-[13px]">
+                  <select value={s.device} onChange={(e) => set({ device: e.target.value as AuditSettings["device"] })} className="w-full rounded-[5px] border border-line bg-card px-2 py-1.5 text-[13px]">
                     <option value="desktop">Desktop user agent</option>
                     <option value="mobile">Mobile user agent</option>
                   </select>

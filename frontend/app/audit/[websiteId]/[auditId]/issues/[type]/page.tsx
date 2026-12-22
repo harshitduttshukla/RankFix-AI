@@ -90,7 +90,7 @@ export default function IssueDetailsPage() {
           }}
           className="flex gap-2"
         >
-          <input aria-label="Search URLs" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search URL or value" className="w-[260px] rounded-[5px] border border-line bg-white px-2.5 py-1.5 text-[13px]" />
+          <input aria-label="Search URLs" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search URL or value" className="w-[260px] rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px]" />
           <Button type="submit" variant="secondary">Search</Button>
         </form>
         <label className="ml-2 flex items-center gap-1.5 text-[13px] text-ink2">

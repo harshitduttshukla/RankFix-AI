@@ -2,9 +2,9 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 import { ApiError } from "@/lib/api";
 
 const BUTTON = {
-  primary: "border-teal bg-teal text-white hover:bg-teal-dark",
-  secondary: "border-line bg-white text-ink hover:bg-[#f5f8f7]",
-  danger: "border-coral-br bg-white text-coral hover:bg-coral-bg",
+  primary: "border-teal bg-teal text-on-teal hover:bg-teal-dark",
+  secondary: "border-line bg-card text-ink hover:bg-hover",
+  danger: "border-coral-br bg-card text-coral hover:bg-coral-bg",
 };
 
 export function Button({
@@ -25,7 +25,7 @@ export function Field({ label, hint, ...props }: InputHTMLAttributes<HTMLInputEl
     <label className="block space-y-1">
       <span className="text-[12.5px] font-medium text-ink2">{label}</span>
       <input
-        className="w-full rounded-[5px] border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink3 focus:border-teal focus:ring-1 focus:ring-teal"
+        className="w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink3 focus:border-teal focus:ring-1 focus:ring-teal"
         {...props}
       />
       {hint && <span className="block text-[11.5px] text-ink3">{hint}</span>}
@@ -33,7 +33,7 @@ export function Field({ label, hint, ...props }: InputHTMLAttributes<HTMLInputEl
   );
 }
 
-export const selectClass = "rounded-[5px] border border-line bg-white px-2 py-1.5 text-[13px] text-ink";
+export const selectClass = "rounded-[5px] border border-line bg-card px-2 py-1.5 text-[13px] text-ink";
 
 export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (

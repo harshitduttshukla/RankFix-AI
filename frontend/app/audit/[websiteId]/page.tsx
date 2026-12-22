@@ -80,7 +80,7 @@ export default function AuditPage() {
           }}
         >
           <label htmlFor="single-url" className="text-ink2">Audit one page:</label>
-          <input id="single-url" type="url" value={singleUrl} onChange={(e) => setSingleUrl(e.target.value)} placeholder={`${website.data?.baseUrl ?? "https://example.com"}/pricing`} className="w-[360px] max-w-full rounded-[5px] border border-line bg-white px-2.5 py-1.5 font-mono text-[12.5px]" />
+          <input id="single-url" type="url" value={singleUrl} onChange={(e) => setSingleUrl(e.target.value)} placeholder={`${website.data?.baseUrl ?? "https://example.com"}/pricing`} className="w-[360px] max-w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 font-mono text-[12.5px]" />
           <Button type="submit" variant="secondary" disabled={active || start.isPending || !singleUrl.trim()}>Audit page</Button>
         </form>
       )}

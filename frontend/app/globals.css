@@ -1,32 +1,111 @@
 @import "tailwindcss";
 
-/* Theme from seo-geo-mockup-v3: paper/ink neutrals; teal = system working, coral = a human holds it, rest = idle. */
+/* Theme from seo-geo-mockup-v3: paper/ink neutrals; teal = system working, coral = a human holds it, rest = idle.
+   Every colour is a variable with a light value (:root) and a dark value (.dark, set by next-themes). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-serif: var(--font-plex-serif), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  --color-paper: #ecefed;
-  --color-card: #ffffff;
-  --color-rail: #fafbfa;
-  --color-hover: #f0f2f1;
-  --color-active: #e5eae8;
-  --color-ink: #12171a;
-  --color-ink2: #5c666c;
-  --color-ink3: #8a949a;
-  --color-line: #d6dbd9;
-  --color-line2: #e7eae9;
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-rail: var(--rail);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
 
-  --color-coral: #b9463a;
-  --color-coral-bg: #fbebe8;
-  --color-coral-br: #f0d2cc;
-  --color-teal: #15706a;
-  --color-teal-dark: #115c57;
-  --color-teal-bg: #e1efed;
-  --color-teal-br: #c4deda;
-  --color-rest: #6f787d;
-  --color-rest-bg: #f0f2f1;
-  --color-rest-br: #dde2e0;
+  --color-coral: var(--coral);
+  --color-coral-bg: var(--coral-bg);
+  --color-coral-br: var(--coral-br);
+  --color-teal: var(--teal);
+  --color-teal-dark: var(--teal-dark);
+  --color-teal-bg: var(--teal-bg);
+  --color-teal-br: var(--teal-br);
+  --color-on-teal: var(--on-teal);
+  --color-amber: var(--amber);
+  --color-amber-bg: var(--amber-bg);
+  --color-amber-br: var(--amber-br);
+  --color-rest: var(--rest);
+  --color-rest-bg: var(--rest-bg);
+  --color-rest-br: var(--rest-br);
+  --color-scrim: var(--scrim);
+}
+
+:root {
+  color-scheme: light;
+  --paper: #ecefed;
+  --card: #ffffff;
+  --rail: #fafbfa;
+  --hover: #f0f2f1;
+  --active: #e5eae8;
+  --ink: #12171a;
+  --ink2: #5c666c;
+  --ink3: #8a949a;
+  --line: #d6dbd9;
+  --line2: #e7eae9;
+  --coral: #b9463a;
+  --coral-bg: #fbebe8;
+  --coral-br: #f0d2cc;
+  --teal: #15706a;
+  --teal-dark: #115c57;
+  --teal-bg: #e1efed;
+  --teal-br: #c4deda;
+  --on-teal: #ffffff;
+  --amber: #8a5a12;
+  --amber-bg: #fbf3e4;
+  --amber-br: #eedcb8;
+  --rest: #6f787d;
+  --rest-bg: #f0f2f1;
+  --rest-br: #dde2e0;
+  --scrim: rgb(0 0 0 / 0.2);
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: #0e1214;
+  --card: #161b1e;
+  --rail: #12171a;
+  --hover: #1d2327;
+  --active: #252c30;
+  --ink: #e4eae8;
+  --ink2: #a6b0b5;
+  --ink3: #8a949a;
+  --line: #2d3539;
+  --line2: #232a2e;
+  --coral: #ee8b7b;
+  --coral-bg: #2c1916;
+  --coral-br: #5b2f28;
+  --teal: #5cbcb2;
+  --teal-dark: #7fcdc4;
+  --teal-bg: #11302c;
+  --teal-br: #1f4a45;
+  --on-teal: #08201d;
+  --amber: #e2b468;
+  --amber-bg: #2b2215;
+  --amber-br: #574323;
+  --rest: #949ea3;
+  --rest-bg: #1d2327;
+  --rest-br: #30393d;
+  --scrim: rgb(0 0 0 / 0.55);
+}
+
+/* Theme switch: next-themes swaps the class; the toggle wipes the new theme in with a view transition. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+::view-transition-old(root) {
+  z-index: 1;
 }
 
 @layer base {
@@ -60,28 +139,57 @@
   }
 }
 
-/* ───────── RankFix AI marketing site (landing page only; the app keeps the light theme above) ───────── */
+/* ───────── RankFix AI marketing site (landing page). Monochrome; dark and light values below. ───────── */
 @theme inline {
   --font-lp-sans: var(--font-geist), system-ui, sans-serif;
   --font-lp-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --color-lp-bg: oklch(0.14 0.003 270);
-  --color-lp-panel: oklch(0.175 0.003 270);
-  --color-lp-raised: oklch(0.21 0.003 270);
-  --color-lp-ink: oklch(0.96 0.002 270);
-  --color-lp-ink2: oklch(0.78 0.004 270);
-  --color-lp-ink3: oklch(0.64 0.004 270);
-  --color-lp-line: oklch(1 0 0 / 0.1);
-  --color-lp-line2: oklch(1 0 0 / 0.06);
+  --color-lp-bg: var(--lp-bg);
+  --color-lp-panel: var(--lp-panel);
+  --color-lp-raised: var(--lp-raised);
+  --color-lp-ink: var(--lp-ink);
+  --color-lp-ink2: var(--lp-ink2);
+  --color-lp-ink3: var(--lp-ink3);
+  --color-lp-line: var(--lp-line);
+  --color-lp-line2: var(--lp-line2);
   /* The one accent: live / good states only. */
-  --color-lp-good: oklch(0.76 0.11 180);
-  --color-lp-bad: oklch(0.72 0.12 30);
-  --shadow-lp-window: 0 0 0 1px oklch(1 0 0 / 0.08), 0 30px 80px -30px oklch(0 0 0 / 0.8);
+  --color-lp-good: var(--lp-good);
+  --color-lp-bad: var(--lp-bad);
+  --shadow-lp-window: var(--lp-window-shadow);
+}
+
+:root {
+  --lp-bg: oklch(0.985 0.002 270);
+  --lp-panel: oklch(0.965 0.002 270);
+  --lp-raised: oklch(0.935 0.003 270);
+  --lp-ink: oklch(0.18 0.003 270);
+  --lp-ink2: oklch(0.38 0.004 270);
+  --lp-ink3: oklch(0.5 0.004 270);
+  --lp-line: oklch(0 0 0 / 0.11);
+  --lp-line2: oklch(0 0 0 / 0.065);
+  --lp-track: oklch(0 0 0 / 0.15);
+  --lp-good: oklch(0.5 0.1 180);
+  --lp-bad: oklch(0.55 0.15 30);
+  --lp-window-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 30px 80px -30px oklch(0 0 0 / 0.22);
+}
+
+.dark {
+  --lp-bg: oklch(0.14 0.003 270);
+  --lp-panel: oklch(0.175 0.003 270);
+  --lp-raised: oklch(0.21 0.003 270);
+  --lp-ink: oklch(0.96 0.002 270);
+  --lp-ink2: oklch(0.78 0.004 270);
+  --lp-ink3: oklch(0.64 0.004 270);
+  --lp-line: oklch(1 0 0 / 0.1);
+  --lp-line2: oklch(1 0 0 / 0.06);
+  --lp-track: oklch(1 0 0 / 0.15);
+  --lp-good: oklch(0.76 0.11 180);
+  --lp-bad: oklch(0.72 0.12 30);
+  --lp-window-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 30px 80px -30px oklch(0 0 0 / 0.8);
 }
 
 html:has(.lp-root) {
   scroll-behavior: smooth;
   background: var(--color-lp-bg);
-  color-scheme: dark;
 }
 
 @layer base {
@@ -98,7 +206,7 @@ html:has(.lp-root) {
 }
 
 .lp-root ::selection {
-  background: oklch(0.96 0.002 270 / 0.9);
+  background: var(--lp-ink);
   color: var(--color-lp-bg);
 }
 
@@ -172,11 +280,11 @@ html:has(.lp-root) {
 }
 .lp-range::-webkit-slider-runnable-track {
   height: 2px;
-  background: linear-gradient(to right, var(--color-lp-ink) var(--lp-fill, 0%), oklch(1 0 0 / 0.15) var(--lp-fill, 0%));
+  background: linear-gradient(to right, var(--color-lp-ink) var(--lp-fill, 0%), var(--lp-track) var(--lp-fill, 0%));
 }
 .lp-range::-moz-range-track {
   height: 2px;
-  background: oklch(1 0 0 / 0.15);
+  background: var(--lp-track);
 }
 .lp-range::-moz-range-progress {
   height: 2px;

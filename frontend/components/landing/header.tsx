@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BLOG, NAV, SITE } from "./landing-content";
 import { Wordmark } from "./logo";
+import { ThemeToggle } from "../theme-toggle";
 
 const link = "rounded-md px-3 py-2 text-[14px] text-lp-ink2 no-underline transition-colors hover:text-lp-ink";
 
@@ -51,12 +52,13 @@ export function Header() {
             </li>
           </ul>
         </nav>
+        <ThemeToggle className="ml-auto text-lp-ink2 transition-colors hover:bg-lp-raised hover:text-lp-ink md:ml-0" />
         <Link href="/login" className={`${link} hidden md:inline-flex`}>
           Sign in <span aria-hidden="true" className="ml-1">↗</span>
         </Link>
         <button
           type="button"
-          className="ml-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-lp-ink md:hidden"
+          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-lp-ink md:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useLogout, useMe } from "@/hooks/use-auth";
 import { useCurrentProject } from "@/hooks/use-projects";
+import { ThemeToggle } from "./theme-toggle";
 import { selectClass } from "./ui";
 
 const NAV_GROUPS = [
@@ -86,6 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="flex items-center justify-between gap-4 border-b border-line bg-card px-4 py-2.5 sm:px-7">
           <div className="min-w-0 flex-1 md:hidden">{projectSelect}</div>
           <div className="ml-auto flex items-center gap-3 text-[13px]">
+            <ThemeToggle className="text-ink2 hover:bg-hover hover:text-ink" />
             <span className="hidden text-ink2 sm:inline">{me.data.user.email}</span>
             <button
               className="cursor-pointer text-ink2 hover:text-ink"

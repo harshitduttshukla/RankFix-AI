@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLogin, useRegister } from "@/hooks/use-auth";
 import { Button, ErrorText, Field } from "./ui";
+import { ThemeToggle } from "./theme-toggle";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -25,7 +26,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="relative flex min-h-screen items-center justify-center px-4">
+      <ThemeToggle className="absolute right-4 top-4 text-ink2 hover:bg-hover hover:text-ink" />
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border border-line bg-card p-6">
         <div className="flex items-center gap-2 text-[12px] text-ink3">
           <span className="h-[9px] w-[9px] rounded-full bg-teal" /> RankFix AI

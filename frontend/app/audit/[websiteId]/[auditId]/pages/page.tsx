@@ -70,7 +70,7 @@ export default function PagesDiscoveredPage() {
           {REASONS.map((r) => <option key={r} value={r}>{d?.reasonLabels[r] ?? r}</option>)}
         </select>
         <form onSubmit={(e) => { e.preventDefault(); set({ q: q.trim() || undefined }); }} className="flex gap-2">
-          <input aria-label="Search URL or title" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search URL or title" className="w-[260px] rounded-[5px] border border-line bg-white px-2.5 py-1.5 text-[13px]" />
+          <input aria-label="Search URL or title" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search URL or title" className="w-[260px] rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px]" />
           <Button type="submit" variant="secondary">Search</Button>
         </form>
         <Button variant="secondary" className="ml-auto" disabled={download.busy} onClick={() => download.run(pagesExportUrl(websiteId, auditId, filters), "pages-discovered.csv")}>

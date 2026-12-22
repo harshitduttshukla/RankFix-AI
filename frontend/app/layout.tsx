@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -13,9 +13,18 @@ export const metadata: Metadata = {
   description: "Improve existing blog pages using Google Search Console evidence",
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ecefed" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1214" },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexSerif.variable} ${plexMono.variable} h-full antialiased`}>
+    // suppressHydrationWarning: next-themes sets the theme class before React loads, and browser extensions
+    // (e.g. one that adds data-autoplaced-extension) add attributes here; neither is a real mismatch.
+    <html lang="en" className={`${plexSans.variable} ${plexSerif.variable} ${plexMono.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full">
         <Providers>{children}</Providers>
       </body>
