@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'MEDIUM',
     unit: 'image',
-    label: 'images without alt text',
+    label: 'without alt text',
     passedLabel: 'Images have alt text',
     explanation: {
       what: 'These <img> tags have no alt attribute at all. (alt="" is fine: it marks a decorative image.)',

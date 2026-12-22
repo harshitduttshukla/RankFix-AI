@@ -8,7 +8,7 @@ export default defineCheck(
     difficulty: 'MODERATE',
     impact: 'HIGH',
     unit: 'page',
-    label: 'returning a 4XX error (page not found or forbidden)',
+    label: 'returned 4XX status code',
     passedLabel: 'No pages return 4XX errors',
     explanation: {
       what: 'These URLs on your site answer with a 4XX status (usually 404 Not Found or 410 Gone), so visitors and Google get an error instead of a page. Files you link to with a normal link (e.g. a full-size image or PDF) count too.',

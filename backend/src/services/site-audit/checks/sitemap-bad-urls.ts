@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'MEDIUM',
     unit: 'url',
-    label: 'sitemap URLs that are broken, redirected, blocked, noindex or non-canonical',
+    label: 'in the sitemap that are broken, redirected, blocked, noindex or non-canonical',
     passedLabel: 'Sitemap lists only live, indexable, canonical URLs',
     explanation: {
       what: 'Your sitemap lists URLs that should not be there: they return errors, redirect, are blocked, are noindex or point their canonical elsewhere.',

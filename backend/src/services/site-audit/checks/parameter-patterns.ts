@@ -10,7 +10,7 @@ export default defineCheck(
     difficulty: 'MODERATE',
     impact: 'MEDIUM',
     unit: 'url',
-    label: 'URL patterns creating many near-identical query-parameter pages',
+    label: 'following a query-parameter pattern that creates many near-identical pages',
     passedLabel: 'No query parameters multiply pages',
     explanation: {
       what: 'One page template generates a URL for every combination of query parameters, e.g. /blog/?category=Travel&q=Pune for every category × city.',

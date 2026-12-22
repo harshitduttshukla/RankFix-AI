@@ -23,7 +23,7 @@ export function SeverityChip({ severity }: { severity: AuditSeverity }) {
   );
 }
 
-const LEVEL: Record<AuditDifficulty | AuditImpact, string> = { EASY: "Easy", MODERATE: "Moderate", HARD: "Hard", LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
+export const LEVEL: Record<AuditDifficulty | AuditImpact, string> = { EASY: "Easy", MODERATE: "Moderate", HARD: "Hard", LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
 const BARS: Record<AuditDifficulty | AuditImpact, number> = { EASY: 1, LOW: 1, MODERATE: 2, MEDIUM: 2, HARD: 3, HIGH: 3 };
 
 /** Difficulty / impact: three bars + the word, never color alone. */

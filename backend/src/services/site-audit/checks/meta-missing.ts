@@ -8,7 +8,7 @@ export default defineCheck(
     difficulty: 'MODERATE',
     impact: 'MEDIUM',
     unit: 'page',
-    label: 'with a missing meta description',
+    label: 'with no meta description',
     passedLabel: 'Every page has a meta description',
     explanation: {
       what: 'These pages have no meta description (or it is empty).',

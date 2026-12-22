@@ -58,8 +58,8 @@ export default defineCheck(
     severity: 'WARNING',
     difficulty: 'EASY',
     impact: 'MEDIUM',
-    unit: 'url',
-    label: 'with a poorly formatted URL',
+    unit: 'page',
+    label: 'with a poorly formatted URL for SEO',
     passedLabel: 'URLs are clean, static and descriptive',
     explanation: {
       what: 'The URL of these indexable pages fails at least one of three checks: characters (uppercase, underscores, spaces, encoded characters, double slashes), dynamic (query parameters such as ?page=2) or keywords (no word from the page title).',

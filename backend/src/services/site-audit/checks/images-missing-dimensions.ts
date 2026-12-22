@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'LOW',
     unit: 'image',
-    label: 'images without width and height (layout shift risk)',
+    label: 'without width and height (layout shift risk)',
     passedLabel: 'Images declare their size',
     explanation: {
       what: 'These images have no width/height attributes (or CSS size), so the browser does not know how much space to reserve.',

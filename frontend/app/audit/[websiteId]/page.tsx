@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import {
-  CauseChips, Delta, ExplanationPanel, IssueTitle, Level, ProgressBar, ScoreDial, ScoreHistory, SettingsDialog, SeverityChip, ExternalUrl,
+  CauseChips, Delta, ExplanationPanel, IssueTitle, LEVEL, Level, ProgressBar, ScoreDial, ScoreHistory, SettingsDialog, SeverityChip, ExternalUrl,
 } from "@/components/site-audit";
 import { Banner, Button, Card, ErrorText, selectClass } from "@/components/ui";
 import { useWebsite } from "@/hooks/use-crawl";
@@ -19,6 +19,9 @@ const PHASE: Record<string, string> = {
   checking_links: "Checking links and images",
   speed_test: "Measuring speed on mobile and desktop",
   analyzing: "Running checks",
+};
+const hostOf = (u?: string) => {
+  try { return u ? new URL(u).hostname.replace(/^www\./, "") : "…"; } catch { return u ?? "…"; }
 };
 const STATUS_TEXT: Record<string, string> = { PENDING: "Queued", RUNNING: "Running", COMPLETED: "Completed", PARTIAL: "Partial", FAILED: "Failed", CANCELLED: "Cancelled" };
 
@@ -98,7 +101,7 @@ export default function AuditPage() {
       {a?.status === "CANCELLED" && <Banner tone="rest">This audit was cancelled.{a.error ? ` ${a.error}` : ""}</Banner>}
       {a?.status === "PARTIAL" && <Banner tone="rest">Partial results: {a.error ?? "the crawl hit a limit"}. The issues below cover the pages that were crawled.</Banner>}
 
-      {overview.data && overview.data.counters && <Report o={overview.data} websiteId={websiteId} />}
+      {overview.data && overview.data.counters && <Report o={overview.data} websiteId={websiteId} host={hostOf(website.data?.baseUrl)} />}
 
       {settingsOpen && <SettingsDialog websiteId={websiteId} canEdit={canEdit} onClose={() => setSettingsOpen(false)} />}
     </div>
@@ -128,9 +131,11 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "WARNING", label: "Warnings" },
   { key: "RECOMMENDATION", label: "Recommendations" },
 ];
+const SEV_TEXT: Record<AuditSeverity, string> = { CRITICAL: "Critical error", WARNING: "Warning", RECOMMENDATION: "Recommendation" };
+const PASSED_PREVIEW = 10;
 const SEV_ORDER: Record<AuditSeverity, number> = { CRITICAL: 0, WARNING: 1, RECOMMENDATION: 2 };
 
-function Report({ o, websiteId }: { o: AuditOverview; websiteId: string }) {
+function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; host: string }) {
   const a = o.audit;
   const c = o.counters!;
   const [tab, setTab] = useState<Tab>("all");
@@ -140,6 +145,8 @@ function Report({ o, websiteId }: { o: AuditOverview; websiteId: string }) {
   const errored = o.checks.filter((x) => x.status === "ERROR");
   const passed = o.checks.filter((x) => x.status === "PASSED" || (x.status === "FAILED" && x.count - x.ignored === 0));
   const shown = tab === "all" ? failed : failed.filter((x) => x.severity === tab);
+  const passedShown = showPassed ? passed : passed.slice(0, PASSED_PREVIEW);
+  const notApplicable = o.checks.filter((x) => x.status === "NOT_APPLICABLE").length;
   const tabCount = (t: Tab) => (t === "all" ? failed.length : failed.filter((x) => x.severity === t).length);
   const base = `/audit/${websiteId}/${a.id}`;
   const download = useDownload();
@@ -203,49 +210,63 @@ function Report({ o, websiteId }: { o: AuditOverview; websiteId: string }) {
         <SpeedCard o={o} />
       </div>
 
-      <section className="rounded-lg border border-line bg-card">
-        <header className="flex flex-wrap items-center gap-2 border-b border-line2 px-[15px] pt-[11px]">
-          <h3 className="mr-4 pb-[11px]">SEO issues</h3>
-          <div role="tablist" className="flex flex-1 flex-wrap gap-1">
+      <section aria-labelledby="seo-issues-title" className="rounded-lg border border-line bg-card">
+        <header className="px-[15px] pt-[14px]">
+          <h2 id="seo-issues-title" className="text-[17px]">SEO Issues <span className="text-ink3">:</span> <span className="font-mono text-[15px]">{host}</span></h2>
+          <div role="tablist" aria-label="Filter issues by severity" className="mt-3 flex flex-wrap gap-x-1 border-b border-line2">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 role="tab"
                 aria-selected={tab === t.key}
                 onClick={() => setTab(t.key)}
-                className={`-mb-px cursor-pointer border-b-2 px-3 pb-[9px] text-[13px] ${tab === t.key ? "border-ink font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
+                className={`-mb-px cursor-pointer border-b-2 px-3 pb-[9px] text-[11.5px] font-medium uppercase tracking-[0.06em] ${tab === t.key ? "border-ink text-ink" : "border-transparent text-ink3 hover:text-ink"}`}
               >
-                {t.label} <span className="font-mono text-[11.5px] text-ink3">{tabCount(t.key)}</span>
+                {t.label} <span className="font-mono text-ink3">({tabCount(t.key)})</span>
               </button>
             ))}
           </div>
-          <Button variant="secondary" className="mb-[8px]" disabled={download.busy} onClick={() => download.run(exportUrl(websiteId, a.id), "site-audit-issues.csv")}>
-            Export all (CSV)
-          </Button>
         </header>
-        <ErrorText error={download.error} />
-        {shown.length === 0 ? (
-          <p className="p-[15px] text-[13px] text-ink2">No issues in this category.</p>
-        ) : (
-          <ul className="divide-y divide-line2">
+        <table className="w-full text-[13.4px]">
+          <thead>
+            <tr className="text-left text-[11px] uppercase tracking-[0.06em] text-ink3">
+              <th className="px-[15px] py-2.5 font-medium">SEO issues discovered</th>
+              <th className="py-2.5"><span className="sr-only">Details</span></th>
+              <th className="hidden w-[120px] py-2.5 font-medium md:table-cell">Difficulty</th>
+              <th className="hidden w-[120px] py-2.5 pr-[15px] font-medium md:table-cell">SEO impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.length === 0 && (
+              <tr className="border-t border-line2"><td colSpan={4} className="px-[15px] py-4 text-[13px] text-ink2">No issues in this category.</td></tr>
+            )}
             {shown.map((x) => (
-              <li key={x.type} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-[15px] py-3 md:grid-cols-[minmax(0,1fr)_150px_110px_110px_90px_auto]">
-                <div>
-                  <div className="text-[13.4px] text-ink"><IssueTitle check={x} count={x.count - x.ignored} /></div>
-                  <button onClick={() => setExplain(x)} className="mt-0.5 cursor-pointer text-[12px] text-ink underline decoration-line underline-offset-2 hover:decoration-ink">What is this and how do I fix it?</button>
-                  {x.ignored > 0 && <span className="ml-3 text-[11.5px] text-ink3">{x.ignored} ignored</span>}
-                  {x.skippedCount > 0 && <span className="ml-3 text-[11.5px] text-ink3">{x.skippedCount} could not be checked</span>}
-                </div>
-                <div className="hidden md:block"><SeverityChip severity={x.severity} /></div>
-                <div className="hidden md:block"><span className="sr-only">Difficulty: </span><Level value={x.difficulty} /></div>
-                <div className="hidden md:block"><span className="sr-only">Impact: </span><Level value={x.impact} /></div>
-                <div className="hidden md:block"><Delta added={x.added} removed={x.removed} /></div>
-                <Link href={`${base}/issues/${x.type}`} className="whitespace-nowrap text-[13px]">View details →</Link>
-              </li>
+              <tr key={x.type} className="border-t border-line2 align-top">
+                <td className="px-[15px] py-3">
+                  <span className="text-ink"><IssueTitle check={x} count={x.count - x.ignored} /></span>{" "}
+                  <button onClick={() => setExplain(x)} className="cursor-pointer whitespace-nowrap text-[12.5px] text-ink2 underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink">What is this and how do I fix it?</button>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-ink3">
+                    <span>{SEV_TEXT[x.severity]}</span>
+                    {x.added !== null && x.removed !== null && (x.added > 0 || x.removed > 0) && <span>Since last audit <Delta added={x.added} removed={x.removed} /></span>}
+                    {x.ignored > 0 && <span>{fmtInt(x.ignored)} ignored</span>}
+                    {x.skippedCount > 0 && <span>{fmtInt(x.skippedCount)} could not be checked</span>}
+                    <span className="md:hidden">Difficulty: {LEVEL[x.difficulty]} · SEO impact: {LEVEL[x.impact]}</span>
+                  </div>
+                </td>
+                <td className="whitespace-nowrap py-3 pr-4 text-right md:pr-8"><Link href={`${base}/issues/${x.type}`} className="text-[13px] font-medium">View Details →</Link></td>
+                <td className="hidden py-3 text-ink2 md:table-cell">{LEVEL[x.difficulty]}</td>
+                <td className="hidden py-3 pr-[15px] text-ink2 md:table-cell">{LEVEL[x.impact]}</td>
+              </tr>
             ))}
-          </ul>
-        )}
-        <div className="hidden border-t border-line2 px-[15px] py-2 text-[11.5px] text-ink3 md:block">Columns: severity · difficulty · impact · change since the previous audit (+new / −fixed)</div>
+          </tbody>
+        </table>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 px-[15px] py-2.5">
+          <Button variant="secondary" disabled={download.busy} onClick={() => download.run(exportUrl(websiteId, a.id), "site-audit-issues.csv")}>
+            Export All
+          </Button>
+          <span className="text-[12px] text-ink3">Showing {shown.length} of {failed.length} results</span>
+        </footer>
+        <ErrorText error={download.error} />
       </section>
 
       {errored.length > 0 && (
@@ -254,20 +275,42 @@ function Report({ o, websiteId }: { o: AuditOverview; websiteId: string }) {
         </Banner>
       )}
 
-      <Card title={`SEO checks passed (${passed.length})`} action={<Button variant="secondary" onClick={() => setShowPassed((v) => !v)}>{showPassed ? "Hide" : "Show"}</Button>}>
-        {showPassed ? (
-          <ul className="grid gap-x-6 gap-y-1.5 text-[13px] text-ink2 sm:grid-cols-2">
-            {passed.map((x) => (
-              <li key={x.type} className="flex gap-2">
-                <span aria-hidden className="text-teal">✓</span>
-                <span>{x.passedLabel}</span>
-              </li>
+      <section aria-labelledby="seo-passed-title" className="rounded-lg border border-line bg-card">
+        <table className="w-full text-[13.4px]">
+          <thead>
+            <tr className="text-left text-[11px] uppercase tracking-[0.06em] text-ink3">
+              <th id="seo-passed-title" className="px-[15px] py-2.5 font-medium">SEO checks passed <span className="font-mono">({passed.length})</span></th>
+              <th className="hidden w-[120px] py-2.5 font-medium md:table-cell">Difficulty</th>
+              <th className="hidden w-[120px] py-2.5 pr-[15px] font-medium md:table-cell">SEO impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            {passedShown.map((x) => (
+              <tr key={x.type} className="border-t border-line2">
+                <td className="px-[15px] py-2.5">
+                  <span className="flex items-start gap-2.5">
+                    <span aria-hidden className="mt-[1px] inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-teal text-[11px] text-card">✓</span>
+                    <span>
+                      <span className="text-ink2">{x.unit === "site" ? x.passedLabel : <IssueTitle check={x} count={0} />}</span>{" "}
+                      <button onClick={() => setExplain(x)} className="cursor-pointer whitespace-nowrap text-[12.5px] text-ink2 underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink">Learn more</button>
+                    </span>
+                  </span>
+                </td>
+                <td className="hidden py-2.5 text-ink2 md:table-cell">{LEVEL[x.difficulty]}</td>
+                <td className="hidden py-2.5 pr-[15px] text-ink2 md:table-cell">{LEVEL[x.impact]}</td>
+              </tr>
             ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-ink3">{passed.length} of {o.checks.length} checks found nothing to fix{o.checks.some((x) => x.status === "NOT_APPLICABLE") ? `; ${o.checks.filter((x) => x.status === "NOT_APPLICABLE").length} did not apply` : ""}.</p>
-        )}
-      </Card>
+          </tbody>
+        </table>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 px-[15px] py-2.5">
+          {passed.length > PASSED_PREVIEW ? (
+            <Button variant="secondary" onClick={() => setShowPassed((v) => !v)}>{showPassed ? "Show fewer" : `Show all ${passed.length}`}</Button>
+          ) : <span />}
+          <span className="text-[12px] text-ink3">
+            Showing {passedShown.length} of {passed.length} results{notApplicable ? ` · ${notApplicable} ${notApplicable === 1 ? "check" : "checks"} did not apply to this site` : ""}
+          </span>
+        </footer>
+      </section>
 
       {explain && <ExplanationPanel check={explain} onClose={() => setExplain(null)} />}
     </>

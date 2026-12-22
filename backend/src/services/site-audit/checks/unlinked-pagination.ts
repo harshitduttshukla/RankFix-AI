@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'MODERATE',
     impact: 'MEDIUM',
     unit: 'page',
-    label: 'pagination pages not linked with normal links',
+    label: 'in a paginated series not linked with normal links',
     passedLabel: 'Pagination pages are linked',
     explanation: {
       what: 'These paginated URLs (page 2, 3 ... of a list) are only referenced through rel="next/prev" tags or the sitemap, not by normal <a href> links.',

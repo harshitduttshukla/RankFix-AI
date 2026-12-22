@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'MEDIUM',
     unit: 'link',
-    label: 'broken external links',
+    label: 'to external sites that are broken',
     passedLabel: 'No broken external links',
     explanation: {
       what: 'Links from your pages to other websites that return an error or do not respond.',

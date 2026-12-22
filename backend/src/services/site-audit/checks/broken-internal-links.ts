@@ -14,7 +14,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'HIGH',
     unit: 'page',
-    label: 'with broken internal links (pointing to 4XX/5XX or unreachable pages)',
+    label: 'with broken links',
     passedLabel: 'No broken internal links',
     explanation: {
       what: 'These pages link to other pages of your own site that return an error.',

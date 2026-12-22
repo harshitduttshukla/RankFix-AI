@@ -8,7 +8,7 @@ export default defineCheck(
     difficulty: 'HARD',
     impact: 'HIGH',
     unit: 'page',
-    label: 'with a long loading time (over 3 s)',
+    label: 'with a long loading time',
     passedLabel: 'Pages load quickly',
     explanation: {
       what: 'Downloading the HTML of these pages took more than 3 seconds during the crawl. The TTFB column shows whether the server itself was slow to answer.',

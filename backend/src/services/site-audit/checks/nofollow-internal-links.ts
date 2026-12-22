@@ -8,7 +8,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'MEDIUM',
     unit: 'link',
-    label: 'internal links with rel="nofollow"',
+    label: 'between your own pages with rel="nofollow"',
     passedLabel: 'No internal links use nofollow',
     explanation: {
       what: 'Links between your own pages that carry rel="nofollow".',

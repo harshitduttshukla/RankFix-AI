@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'LOW',
     unit: 'link',
-    label: 'internal links pointing to a redirecting URL instead of the final URL',
+    label: 'pointing to a redirecting URL instead of the final URL',
     passedLabel: 'Internal links point straight at final URLs',
     explanation: {
       what: 'These internal links point at a URL that redirects. Visitors and crawlers take an extra hop every time.',

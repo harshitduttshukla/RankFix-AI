@@ -8,7 +8,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'LOW',
     unit: 'url',
-    label: 'with URLs longer than 100 characters',
+    label: 'longer than 100 characters',
     passedLabel: 'URLs are a reasonable length',
     explanation: {
       what: 'These URLs are longer than 100 characters.',

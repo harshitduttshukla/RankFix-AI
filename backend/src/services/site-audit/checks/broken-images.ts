@@ -9,7 +9,7 @@ export default defineCheck(
     difficulty: 'EASY',
     impact: 'MEDIUM',
     unit: 'image',
-    label: 'broken images (image URL returns an error)',
+    label: 'that are broken (the image URL returns an error)',
     passedLabel: 'All images load',
     explanation: {
       what: 'Images on your pages whose file returns 4XX/5XX or does not load.',
