@@ -115,7 +115,7 @@ export function auditCrawlConfig(overrides: Partial<AuditCrawlConfig> = {}): Aud
     renderMaxPages: 25,
     maxSitemapFiles: 50,
     maxSitemapUrls: 50_000,
-    maxUrlChecks: 2000,
+    maxUrlChecks: env.AUDIT_MAX_URL_CHECKS,
     urlCheckConcurrency: 5,
     urlCheckTimeoutMs: Math.min(env.AUDIT_REQUEST_TIMEOUT_MS, 10_000),
     maxQueryVariantsPerPath: 30,
