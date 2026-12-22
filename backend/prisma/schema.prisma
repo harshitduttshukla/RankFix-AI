@@ -117,6 +117,9 @@ model Website {
   pages       ContentPage[]
   crawlJobs   CrawlJob[]
   gscProperty GSCProperty?
+  siteAudits  SiteAudit[]
+  auditSettings SiteAuditSettings?
+  auditIgnores  SiteAuditIgnore[]
 
   @@unique([projectId, hostname])
   @@unique([id, projectId, organizationId])
@@ -898,4 +901,234 @@ model OriginalityCheck {
 
   @@index([recommendationReviewId, textHash, createdAt])
   @@index([organizationId, projectId, opportunityId])
+}
+
+// ── Site Audit (scan-only technical SEO audit; independent of the content crawl above) ──
+
+enum SiteAuditStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  PARTIAL // finished, but stopped at a limit or some URLs failed for reasons other than the site's own status codes
+  FAILED
+  CANCELLED
+}
+
+enum AuditSeverity {
+  CRITICAL
+  WARNING
+  RECOMMENDATION
+}
+
+enum AuditDifficulty {
+  EASY
+  MODERATE
+  HARD
+}
+
+enum AuditImpact {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AuditCheckStatus {
+  PASSED
+  FAILED
+  NOT_APPLICABLE // e.g. hreflang checks on a site that uses no hreflang
+  ERROR // the check itself threw; never fails the audit
+}
+
+model SiteAudit {
+  id                String          @id @default(cuid())
+  organizationId    String
+  projectId         String
+  websiteId         String
+  requestedById     String?
+  status            SiteAuditStatus @default(PENDING)
+  mode              String          @default("site") // site | single (one URL, no crawl)
+  targetUrl         String? // single-page mode
+  phase             String? // discovery | crawling | checking_links | analyzing | done
+  config            Json // limits snapshot
+  pagesDiscovered   Int             @default(0)
+  pagesCrawled      Int             @default(0) // site URLs fetched (any status)
+  pagesFailed       Int             @default(0) // network-level failures (timeout, DNS, ...)
+  linksChecked      Int             @default(0) // external links + images + non-HTML resources checked
+  score             Int?
+  previousAuditId   String?
+  previousScore     Int?
+  siteInfo          Json? // robots.txt, sitemaps, HTTPS/www probes, SSL, favicon, limits hit
+  summary           Json? // per-issue-type counts and change vs the previous audit
+  speedSummary      Json? // mobile/desktop averages, slowest pages, optional PageSpeed Insights scores
+  error             String?
+  cancelRequestedAt DateTime?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime        @default(now())
+
+  website Website          @relation(fields: [websiteId, projectId, organizationId], references: [id, projectId, organizationId], onDelete: Cascade)
+  pages   SiteAuditPage[]
+  links   SiteAuditLink[]
+  issues  SiteAuditIssue[]
+  checks  SiteAuditCheck[]
+  speed   SiteAuditSpeed[]
+
+  @@index([organizationId, projectId, websiteId, createdAt])
+  @@index([status])
+}
+
+/** One row per URL the audit requested: site pages, plus external links, images and resources that were only status-checked. */
+model SiteAuditPage {
+  id              String   @id @default(cuid())
+  organizationId  String
+  auditId         String
+  url             String // normalized
+  kind            String // page | resource | external
+  finalUrl        String?
+  statusCode      Int? // first response status (a redirect's 3xx), null on network failure
+  finalStatus     Int? // status after redirects
+  errorCode       String? // TIMEOUT | DNS | NETWORK | TOO_LARGE | REDIRECT_LOOP | REDIRECT_LIMIT | ROBOTS_BLOCKED | ...
+  errorMessage    String?
+  redirectChain   Json? // [{ url, status }] for each redirect hop
+  contentType     String?
+  contentEncoding String?
+  ttfbMs          Int?
+  loadMs          Int?
+  htmlBytes       Int?
+  inSitemap       Boolean  @default(false)
+  isHtml          Boolean  @default(false)
+  title           String?
+  metaDescription String?
+  canonical       String?
+  h1s             String[]
+  wordCount       Int?
+  contentHash     String?
+  data            Json? // the remaining per-page facts the checks read (see site-audit/types.ts HtmlFacts)
+  bucket          String? // successful | redirected | broken | blocked (internal pages; set when the audit finishes)
+  blockedReasons  String[] // robots_txt | meta_robots | x_robots_tag | canonicalised | non_html
+  incomingLinks   Int?
+  depth           Int?
+  createdAt       DateTime @default(now())
+
+  audit SiteAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@unique([auditId, url])
+  @@index([auditId, kind])
+  @@index([auditId, bucket])
+}
+
+model SiteAuditLink {
+  id             String  @id @default(cuid())
+  organizationId String
+  auditId        String
+  sourceUrl      String
+  targetUrl      String
+  anchorText     String?
+  kind           String // a | img
+  isInternal     Boolean
+  nofollow       Boolean @default(false)
+
+  audit SiteAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@index([auditId, targetUrl])
+  @@index([auditId, sourceUrl])
+}
+
+model SiteAuditIssue {
+  id             String          @id @default(cuid())
+  organizationId String
+  auditId        String
+  issueType      String
+  severity       AuditSeverity
+  difficulty     AuditDifficulty
+  impact         AuditImpact
+  url            String
+  details        Json?
+  ignored        Boolean         @default(false) // URL is on the website's ignore list for this issue type
+
+  audit SiteAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@index([auditId, issueType])
+  @@index([auditId, severity])
+}
+
+/** One row per check per audit: passed / failed / not applicable, with why it could not run where relevant. */
+model SiteAuditCheck {
+  id             String           @id @default(cuid())
+  organizationId String
+  auditId        String
+  issueType      String
+  status         AuditCheckStatus
+  severity       AuditSeverity
+  affectedCount  Int              @default(0) // affected rows (pages, links, images ...)
+  affectedPages  Int              @default(0) // distinct pages, used by the score
+  storedCount    Int              @default(0) // rows stored (capped)
+  skipped        Json? // [{ url, reason }] pages the check could not evaluate (capped) and skippedCount
+  note           String?
+  extra          Json? // check-specific extras, e.g. duplicates handled by a canonical tag
+
+  audit SiteAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@unique([auditId, issueType])
+}
+
+/** Per-website crawl settings, reused by every audit ("Recrawl website"). */
+model SiteAuditSettings {
+  id              String   @id @default(cuid())
+  organizationId  String
+  projectId       String
+  websiteId       String   @unique
+  maxPages        Int      @default(500)
+  includePatterns String[] // only crawl URLs matching one of these (empty = all)
+  excludePatterns String[] // never crawl URLs matching these, e.g. /wp-admin/, ?q=
+  respectRobots   Boolean  @default(true)
+  device          String   @default("desktop") // desktop | mobile user agent
+  ignoreParams    Boolean  @default(false) // treat ?a=b variants of a path as one URL
+  speedTest       Boolean  @default(true)
+  speedSampleSize Int      @default(20)
+  updatedById     String?
+  updatedAt       DateTime @updatedAt
+
+  website Website @relation(fields: [websiteId, projectId, organizationId], references: [id, projectId, organizationId], onDelete: Cascade)
+
+  @@unique([websiteId, projectId, organizationId])
+}
+
+/** "Ignore page(s)": hides a URL for one issue type in this and future audits, and keeps it out of the score. */
+model SiteAuditIgnore {
+  id             String   @id @default(cuid())
+  organizationId String
+  projectId      String
+  websiteId      String
+  issueType      String
+  url            String
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  website Website @relation(fields: [websiteId, projectId, organizationId], references: [id, projectId, organizationId], onDelete: Cascade)
+
+  @@unique([websiteId, issueType, url])
+}
+
+/** Lab speed measurement of one sampled page on one device (Playwright, simulated throttling on mobile). */
+model SiteAuditSpeed {
+  id             String   @id @default(cuid())
+  organizationId String
+  auditId        String
+  url            String
+  device         String // desktop | mobile
+  ttfbMs         Int?
+  fcpMs          Int?
+  lcpMs          Int?
+  loadMs         Int?
+  pageBytes      Int?
+  requests       Int?
+  causes         String[] // big_images | render_blocking_scripts | no_compression | slow_server | heavy_page
+  psiScore       Int? // PageSpeed Insights performance score, when PAGESPEED_API_KEY is set
+  error          String?
+  createdAt      DateTime @default(now())
+
+  audit SiteAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@index([auditId, device])
 }

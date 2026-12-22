@@ -70,6 +70,17 @@ const EnvSchema = z.object({
   CRAWLER_PLAYWRIGHT_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   CRAWLER_PLAYWRIGHT_MAX_PAGES: z.coerce.number().int().min(0).default(25),
   CRAWLER_PLAYWRIGHT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(20_000),
+  // Site audit crawler (thresholds for the checks live in services/site-audit/audit.config.ts)
+  AUDIT_USER_AGENT: z.string().min(3).default('RankFixBot/1.0'),
+  AUDIT_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(500),
+  AUDIT_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(5),
+  AUDIT_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
+  AUDIT_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(100),
+  AUDIT_MAX_DURATION_MS: z.coerce.number().int().min(10_000).default(45 * 60_000),
+  AUDIT_RENDER_JS: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  AUDIT_SPEED_MAX_SAMPLE: z.coerce.number().int().min(0).max(100).default(100),
+  // Optional: Google PageSpeed Insights for the homepage + 10 slowest pages. Skipped when unset.
+  PAGESPEED_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(10).optional()),
   // Opportunity engine thresholds (see services/optimization/opportunity.config.ts for meaning)
   OPPORTUNITY_WINDOW_DAYS: z.coerce.number().int().min(7).max(90).default(28),
   OPPORTUNITY_MIN_IMPRESSIONS: z.coerce.number().int().min(1).default(200),
