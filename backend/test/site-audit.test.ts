@@ -225,6 +225,38 @@ describe('site audit end to end (fixture site)', () => {
     expect(overview.audit.error).toMatch(/HTTP 403.*blocking bots/);
   });
 
+  it('follows trailing-slash redirects and audits the destination pages (sitemap lists /a, server 308s to /a/)', { timeout: 60_000 }, async () => {
+    const slash = await new FixtureSite().start();
+    try {
+      const u = (p: string) => slash.url('slash.test', p);
+      const page = (path: string, title: string, links: string[]) =>
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><link rel="canonical" href="${u(path)}"></head><body><h1>${title}</h1>${links.map((l) => `<a href="${l}">${l}</a>`).join(' ')}</body></html>`;
+      const to = (location: string) => ({ status: 308, headers: { location } });
+      slash.routes.set('/robots.txt', { type: 'text/plain', body: `User-agent: *\nSitemap: ${u('/sitemap.xml')}\n` });
+      slash.routes.set('/sitemap.xml', { type: 'application/xml', body: `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/guide', '/pricing'].map((p) => `<url><loc>${u(p)}</loc></url>`).join('')}</urlset>` });
+      slash.routes.set('/', page('/', 'Home of the slash site with two guides', ['/guide/', '/pricing/']));
+      slash.routes.set('/guide', to(u('/guide/')));
+      slash.routes.set('/pricing', to(u('/pricing/')));
+      slash.routes.set('/guide/', page('/guide/', 'Same title on both pages', ['/']));
+      slash.routes.set('/pricing/', page('/pricing/', 'Same title on both pages', ['/']));
+
+      const c = await clientWithProject('slash');
+      const web = await prisma.website.create({
+        data: { organizationId: c.project.organizationId, projectId: c.project.id, baseUrl: u('').replace(/\/$/, ''), hostname: 'slash.test' },
+      });
+      const { status, overview: o } = await audit(c, web.id);
+      expect(status).toBe('COMPLETED');
+      // Both sitemap URLs redirect, and both destinations are parsed as real pages.
+      expect(o.pagesDiscovered.buckets.redirected).toBe(2);
+      expect(o.pagesDiscovered.buckets.successful).toBe(3);
+      expect(check(o, 'sitemap_bad_urls').count).toBe(2);
+      // Page-level checks ran on the destinations: the duplicate title is found.
+      expect(check(o, 'title_duplicate').count).toBe(2);
+    } finally {
+      await slash.stop();
+    }
+  });
+
   it('enforces roles and tenant isolation', async () => {
     const owner = await clientWithProject('owner');
     const web = await websiteFor(owner);

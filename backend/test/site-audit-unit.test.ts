@@ -22,7 +22,7 @@ const isSameSite = (u: string) => {
     return false;
   }
 };
-const text = (n: number, seed: string) => Array.from({ length: n }, (_, i) => `${seed}${['alpha', 'river', 'stone', 'cloud', 'maple', 'orbit'][i % 6]}${i % 11}`).join(' ');
+const text = (n: number, seed: string) => Array.from({ length: n }, (_, i) => `${seed}${['alpha', 'river', 'stone', 'cloud', 'maple', 'orbit'][i % 6]}${i}`).join(' ');
 
 interface Spec {
   path: string;
@@ -305,8 +305,11 @@ describe('details and edge cases', () => {
     expect(urlFormatProblems('https://ex.com/good-url')).toEqual([]);
   });
 
-  it('URL normalisation keeps double slashes but strips fragments, tracking params and trailing slashes', () => {
-    expect(normalizeAuditUrl('https://EX.com/a//b/?utm_source=x&b=2&a=1#top')).toBe('https://ex.com/a//b?a=1&b=2');
+  it('URL normalisation keeps double and trailing slashes but strips fragments and tracking params', () => {
+    expect(normalizeAuditUrl('https://EX.com/a//b/?utm_source=x&b=2&a=1#top')).toBe('https://ex.com/a//b/?a=1&b=2');
+    // /a and /a/ are different URLs to a server (one usually redirects to the other).
+    expect(normalizeAuditUrl('https://ex.com/a')).not.toBe(normalizeAuditUrl('https://ex.com/a/'));
+    expect(normalizeAuditUrl('https://ex.com')).toBe('https://ex.com/');
     expect(urlPattern('https://ex.com/blog?category=Travel&q=Pune')).toBe('ex.com/blog?category&q');
     expect(urlPattern('https://ex.com/2024/05/01')).toBe('ex.com/{n}/{n}/{n}');
   });
@@ -380,6 +383,14 @@ describe('near-duplicate detection', () => {
     expect(simhashSimilarity(simhash(base), simhash(base))).toBe(1);
     expect(simhashSimilarity(simhash(base), simhash(nearly))).toBeGreaterThanOrEqual(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
     expect(simhashSimilarity(simhash(base), simhash(text(400, 'unrelated')))).toBeLessThan(0.8);
+  });
+
+  it('a block repeated many times (URL-encoded HTML in a post) does not make unrelated pages near-duplicates', () => {
+    // "%3Cdiv%20style...%0D%0A%20%20%20%20" splits into tokens like "20 20 20" and "0d 0a 20", hundreds of times.
+    const junk = Array.from({ length: 300 }, () => '%0D%0A%20%20%20%20%3Ctable%20style%3D%22width%3A100%25%22%3E').join('');
+    const a = `${text(500, 'pune')} ${junk}`;
+    const b = `${text(300, 'property')} ${junk}`;
+    expect(simhashSimilarity(simhash(a), simhash(b))).toBeLessThan(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
   });
 
   it('duplicate_content clusters exact and near duplicates with a similarity %', () => {

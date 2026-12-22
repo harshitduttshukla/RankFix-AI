@@ -44,12 +44,16 @@ export default defineCheck(
     };
     const union = (a: string, b: string) => parent.set(find(a), find(b));
     const pairSimilarity = new Map<string, number>(); // url → best similarity to another member
+    const exact = new Set<string>(); // urls whose text is byte-identical to another page's
 
     const byHash = new Map<string, Page[]>();
     for (const p of eligible) if (p.html.contentHash) (byHash.get(p.html.contentHash) ?? byHash.set(p.html.contentHash, []).get(p.html.contentHash)!).push(p);
     for (const group of byHash.values()) {
       for (let i = 1; i < group.length; i++) union(group[0]!.url, group[i]!.url);
-      if (group.length > 1) for (const p of group) pairSimilarity.set(p.url, 1);
+      if (group.length > 1) for (const p of group) {
+        pairSimilarity.set(p.url, 1);
+        exact.add(p.url);
+      }
     }
     const hashed = eligible.filter((p) => p.html.simhash).slice(0, 5000);
     for (let i = 0; i < hashed.length; i++) {
@@ -60,7 +64,9 @@ export default defineCheck(
         const sim = simhashSimilarity(a.html.simhash!, b.html.simhash!);
         if (sim < ctx.t.nearDuplicateSimilarity) continue;
         union(a.url, b.url);
-        for (const p of [a, b]) pairSimilarity.set(p.url, Math.max(pairSimilarity.get(p.url) ?? 0, sim));
+        // SimHash can reach 100% without the text being identical; cap it so only real copies read as 100%.
+        const shown = Math.min(sim, 0.99);
+        for (const p of [a, b]) pairSimilarity.set(p.url, Math.max(pairSimilarity.get(p.url) ?? 0, shown));
       }
     }
 
@@ -84,7 +90,7 @@ export default defineCheck(
         const sim = pairSimilarity.get(p.url) ?? 1;
         affected.push({
           url: p.url,
-          details: { groupKey: `content-${find(p.url)}`, groupLabel, groupSize: real.length, match: sim >= 1 ? 'Exact' : 'Near-duplicate', similarity: Math.round(sim * 100) / 100, wordCount: p.html.wordCount },
+          details: { groupKey: `content-${find(p.url)}`, groupLabel, groupSize: real.length, match: exact.has(p.url) ? 'Exact' : 'Near-duplicate', similarity: Math.round(sim * 100) / 100, wordCount: p.html.wordCount },
         });
       }
     }

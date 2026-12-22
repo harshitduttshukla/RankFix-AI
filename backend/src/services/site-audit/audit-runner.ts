@@ -372,7 +372,8 @@ class AuditRun {
       isHtml: isHtmlContentType(res.contentType) && res.status < 300,
       robotsBlocked: disallowed,
     };
-    if (res.hops.length) {
+    // A redirect whose destination has the same identity (e.g. a host-case change) is just this page.
+    if (res.hops.length && this.norm(res.finalUrl) !== url) {
       // Record the redirecting URL, then treat the final URL as its own page (if in scope and new).
       await this.record(this.blankFact(url, 'page', { statusCode: res.hops[0]!.status, finalStatus: res.status, finalUrl: res.finalUrl, redirectChain: res.hops, robotsBlocked: disallowed }), []);
       const final = this.norm(res.finalUrl);
