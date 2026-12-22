@@ -41,7 +41,7 @@ const jsonLd = {
   description: SITE.description,
   ...(SITE_URL ? { url: SITE_URL } : {}),
   featureList: [
-    "Technical SEO site audit with 72 checks",
+    "Technical SEO site audit with 70 checks",
     "Google Search Console opportunity detection",
     "AI-drafted titles, meta descriptions and sections",
     "Human approval before any change",

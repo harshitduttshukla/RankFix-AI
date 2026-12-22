@@ -53,8 +53,6 @@ import urlFormat from './url-format.js';
 import urlTooLong from './url-too-long.js';
 import urlTooManyParams from './url-too-many-params.js';
 import urlTooManySegments from './url-too-many-segments.js';
-import dynamicUrls from './dynamic-urls.js';
-import urlNoKeyword from './url-no-keyword.js';
 import parameterPatterns from './parameter-patterns.js';
 // G. Canonical & indexing
 import canonicalMissing from './canonical-missing.js';
@@ -91,7 +89,7 @@ export const CHECKS: Check[] = [
   titleMissing, titleTooLong, titleTooShort, titleDuplicate, titleMultiple,
   metaMissing, metaTooLong, metaTooShort, metaDuplicate, metaMultiple,
   h1Missing, h1Multiple, h1Duplicate, h1EqualsTitle, lowWordCount, lowTextRatio, duplicateContent,
-  urlFormat, urlTooLong, urlTooManyParams, urlTooManySegments, dynamicUrls, urlNoKeyword, parameterPatterns,
+  urlFormat, urlTooLong, urlTooManyParams, urlTooManySegments, parameterPatterns,
   canonicalMissing, canonicalBadTarget, canonicalMultiple, canonicalMismatch,
   slowPages, largeHtml, tooManyResources, uncompressed,
   imagesMissingAlt, imagesMissingDimensions,

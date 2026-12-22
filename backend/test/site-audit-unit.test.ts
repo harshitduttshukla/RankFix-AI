@@ -4,7 +4,7 @@ import { matchesPattern } from '../src/services/site-audit/audit-runner.js';
 import { normalizeAuditUrl, urlPattern } from '../src/services/site-audit/audit-url.js';
 import { CHECKS, CHECK_BY_TYPE } from '../src/services/site-audit/checks/index.js';
 import { estimateTitlePixels } from '../src/services/site-audit/checks/helpers.js';
-import { urlFormatProblems } from '../src/services/site-audit/checks/url-format.js';
+import { urlFormatProblems, urlLacksKeyword } from '../src/services/site-audit/checks/url-format.js';
 import { buildContext } from '../src/services/site-audit/context.js';
 import { csvCell, toCsv } from '../src/services/site-audit/csv.js';
 import { buildFixGuide } from '../src/services/site-audit/fix-guide.js';
@@ -192,12 +192,10 @@ const FAILING: Record<string, () => AuditContext> = {
   low_word_count: () => build((s) => void (s[1]!.body = `<p>${text(80, 'thin')}</p>`)),
   low_text_html_ratio: () => build((s) => void (s[1]!.head = `<style>${'.a{color:red}'.repeat(12000)}</style>`)),
   duplicate_content: () => build((s) => void ((s[1]!.body = `<p>${words400}</p>`), (s[2]!.body = `<p>${words400}</p>`))),
-  url_poorly_formatted: () => build(undefined, { extra: [fact(`${O}/Bad_URL`, 'page', { statusCode: 404, finalStatus: 404 })] }),
+  url_poorly_formatted: () => build((s) => void ((s[3]!.title = [pad('Completely unrelated heading words', 50)]), (s[3]!.h1 = ['Nothing in common here']))),
   url_too_long: () => build(undefined, { extra: [fact(`${O}/${'a'.repeat(120)}`, 'page', { statusCode: 404, finalStatus: 404 })] }),
   url_too_many_params: () => build(undefined, { extra: [fact(`${O}/x?a=1&b=2&c=3`, 'page', { statusCode: 404, finalStatus: 404 })] }),
   url_too_many_segments: () => build(undefined, { extra: [fact(`${O}/a/b/c/d/e/f`, 'page', { statusCode: 404, finalStatus: 404 })] }),
-  dynamic_urls: () => build((s) => [...s.map((p) => ({ ...p, links: [...p.links!, '/guides/seo-checklist?ref=x'] })), { ...s[1]!, path: '/guides/seo-checklist?ref=x', title: [pad('SEO checklist variant', 50)], meta: [pad('variant meta', 150)], h1: ['Variant'], body: `<p>${text(240, 'variant')}</p>` }]),
-  url_no_keyword: () => build((s) => void ((s[3]!.title = [pad('Completely unrelated heading words', 50)]), (s[3]!.h1 = ['Nothing in common here']))),
   parameter_page_patterns: () => build(undefined, { site: { paramPatterns: [{ pattern: 'ex.com/blog?category&q', discovered: 40, examples: [`${O}/blog?category=a&q=b`] }] } }),
   canonical_missing: () => build((s) => void (s[1]!.canonical = [])),
   canonical_bad_target: () => build((s) => void (s[1]!.canonical = ['https://other-domain.org/page'])),
@@ -283,9 +281,10 @@ describe('details and edge cases', () => {
     expect(statusOf(ctx, 'broken_external_links').status).toBe('PASSED');
   });
 
-  it('broken internal links name source, target, anchor and status', () => {
+  it('broken internal links: one row per page listing each broken target with anchor and status', () => {
     const o = statusOf(FAILING.broken_internal_links!(), 'broken_internal_links');
-    expect(o.affected[0]).toMatchObject({ url: `${O}/`, details: { target: `${O}/gone`, anchor: '/gone', status: '404' } });
+    expect(o.affected).toHaveLength(1);
+    expect(o.affected[0]).toMatchObject({ url: `${O}/`, details: { count: 1, targets: [`${O}/gone`], links: [`${O}/gone (/gone) – 404`] } });
   });
 
   it('low word count only counts indexable pages', () => {
@@ -457,5 +456,62 @@ describe('exports and fix guide', () => {
     expect(g.current).toEqual(['Current title: "Long title"', 'Length: 74 characters (about 690px wide; Google shows ~580px)']);
     expect(g.steps[0]).toContain('50–60 characters');
     expect(g.ai.available).toBe(false);
+  });
+});
+
+// Rules fitted to Ubersuggest Pro's audit of a real site (URL-by-URL comparison of its CSV exports).
+describe('Ubersuggest-compatible rules', () => {
+  const affectedUrls = (ctx: AuditContext, type: string) => statusOf(ctx, type).affected.map((a) => a.url);
+
+  it('title too long: over 65 characters, indexable pages only, not page 2, 3 …', () => {
+    const t65 = 'a'.repeat(51) + ' guide title x'; // 65 characters
+    const t66 = t65 + 'y';
+    expect(t65).toHaveLength(65);
+    expect(statusOf(build((s) => void (s[1]!.title = [t65])), 'title_too_long').status).toBe('PASSED');
+    expect(affectedUrls(build((s) => void (s[1]!.title = [t66])), 'title_too_long')).toHaveLength(1);
+    // A canonicalised copy and a paginated page with the same long title are not counted.
+    const ctx = build((s) => [
+      ...s,
+      { ...s[1]!, path: '/guides/seo-checklist/page/2/', title: [t66] },
+      { ...s[1]!, path: '/guides/copy', title: [t66], canonical: [`${O}/guides/seo-checklist`] },
+    ]);
+    expect(statusOf(ctx, 'title_too_long').status).toBe('PASSED');
+  });
+
+  it('4XX counts files linked with <a href>, not files only used as <img>', () => {
+    const ctx = build((s) => void (s[0]!.links = [...s[0]!.links!, '/files/full-size.jpg']), {
+      extra: [fact(`${O}/files/full-size.jpg`, 'resource', { statusCode: 404, finalStatus: 404, isHtml: false }), fact(`${O}/files/thumb.jpg`, 'resource', { statusCode: 404, finalStatus: 404, isHtml: false })],
+      extraLinks: [{ sourceUrl: `${O}/`, targetUrl: `${O}/files/thumb.jpg`, anchorText: null, kind: 'img', isInternal: true, nofollow: false }],
+    });
+    expect(affectedUrls(ctx, 'pages_4xx')).toEqual([`${O}/files/full-size.jpg`]);
+    // A link to a broken file is not a broken page link (it is reported by 4XX).
+    expect(statusOf(ctx, 'broken_internal_links').status).toBe('PASSED');
+  });
+
+  it('broken links: a canonicalised copy or page 2 that repeats the link is not counted again', () => {
+    const ctx = build(
+      (s) => [...s, { ...s[1]!, path: '/guides/seo-checklist/page/2/', links: ['/gone'] }, { ...s[1]!, path: '/guides/copy', links: ['/gone'], canonical: [`${O}/guides/seo-checklist`] }, { ...s[1]!, links: [...s[1]!.links!, '/gone'] }].filter((p, i, a) => a.findLastIndex((q) => q.path === p.path) === i),
+      { extra: [fact(`${O}/gone`, 'page', { statusCode: 404, finalStatus: 404 })] },
+    );
+    expect(affectedUrls(ctx, 'broken_internal_links')).toEqual([`${O}/guides/seo-checklist`]);
+  });
+
+  it('poorly formatted URL = characters, dynamic or keywords check failed, on indexable pages', () => {
+    const dyn = build((s) => [...s.map((p) => ({ ...p, links: [...p.links!, '/guides/seo-checklist?ref=x'] })), { ...s[1]!, path: '/guides/seo-checklist?ref=x', canonical: [] }]);
+    const row = statusOf(dyn, 'url_poorly_formatted').affected.find((a) => a.url.includes('?ref=x'));
+    expect(row?.details).toMatchObject({ characters: 'Passed', dynamic: 'Failed', keywords: 'Passed' });
+    // Keywords compare whole words, short ones included: "in" in /in/mumbai/ matches "Apartments in Bangalore".
+    expect(urlLacksKeyword('https://ex.com/in/bengaluru/', 'Service Apartments in Bangalore')).toBe(false);
+    expect(urlLacksKeyword('https://ex.com/sg/', 'Service Apartments in Singapore')).toBe(true);
+    expect(urlLacksKeyword('https://ex.com/jp/sappora/', 'Service Apartments in Sapporo Japan')).toBe(true);
+    expect(urlLacksKeyword('https://ex.com/th/hatyai/', 'Service Apartments in Hat Yai')).toBe(true);
+    // An uppercase URL canonicalised to its lowercase twin is not reported (only indexable pages are).
+    const upper = build((s) => [...s, { ...s[1]!, path: '/Guides/SEO-Checklist', canonical: [`${O}/guides/seo-checklist`] }]);
+    expect(statusOf(upper, 'url_poorly_formatted').status).toBe('PASSED');
+  });
+
+  it('slow pages: load time over 3 s; a slow server response alone does not flag', () => {
+    expect(statusOf(build((s) => void (s[1]!.fact = { loadMs: 900, ttfbMs: 850 })), 'slow_pages').status).toBe('PASSED');
+    expect(affectedUrls(build((s) => void (s[1]!.fact = { loadMs: 3200, ttfbMs: 300 })), 'slow_pages')).toHaveLength(1);
   });
 });

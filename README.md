@@ -48,7 +48,7 @@ cd backend && npm test                    # Vitest + Supertest against the real 
 - [ ] Phase 7b: Automated publishing (Site Update API / CMS integrations): not available
 - [x] Phase 8: Measurement. Post-change Search Console metrics vs the stored baseline for verified changes, from stored data only (observational, never causal). Remapping a property keeps old data separate; disconnecting keeps synced data unless deletion is requested.
 - [ ] Phase 9: Hardening and E2E
-- [x] Site Audit, phase 1: technical SEO scan with 72 checks, health score, Pages Discovered, duplicate grouping, ignore pages, CSV export and lab speed test (see below). AI fixes, scheduled audits and email alerts come later.
+- [x] Site Audit, phase 1: technical SEO scan with 70 checks, health score, Pages Discovered, duplicate grouping, ignore pages, CSV export and lab speed test (see below). AI fixes, scheduled audits and email alerts come later.
 
 ## Site Audit
 
@@ -85,6 +85,21 @@ The speed numbers are a **lab test**: headless Chromium with simulated network t
 ### Where thresholds live
 
 Every number a check compares against is in [`backend/src/services/site-audit/audit.config.ts`](backend/src/services/site-audit/audit.config.ts). This covers title and meta lengths, thin content, slow pages, click depth, the near-duplicate similarity (0.9), the parameter-pattern minimum (20 pages), SSL expiry warning days and so on. Score bands (`SCORE_BANDS`) and severity weights (`SCORE_WEIGHTS`) are in the same file. Change a value there and the next audit uses it.
+
+### Matching Ubersuggest
+
+Seven checks were compared URL by URL with an Ubersuggest Pro audit of the same live site (its CSV exports), and their rules follow Ubersuggest's (values marked `[Ubersuggest]` in `audit.config.ts`):
+
+| Check | Rule |
+|---|---|
+| Title too long / too short | over 65 / under 30 characters, on indexable pages that are not page 2, 3 … of a list |
+| No meta description | indexable pages without one |
+| 4XX | internal pages, plus files linked with `<a href>`, that answer 4XX |
+| Pages with broken links | one row per indexable page, listing its links to broken pages of the site |
+| Poorly formatted URL | indexable page whose URL fails the characters, dynamic (query string) or keywords (no title word) check |
+| Long loading time | HTML took over 3 s to load |
+
+On that site the URL lists matched exactly for title too short (33/33) and 4XX (65/65), and every page Ubersuggest listed for the other checks was found, except pages beyond the crawl limit. Remaining differences were pages Ubersuggest never crawled, links Ubersuggest stops following at a redirect (we follow them to the 404), and load times measured at a different moment.
 
 ### Add a check
 

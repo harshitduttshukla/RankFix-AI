@@ -6,6 +6,13 @@ export const defineCheck = (meta: CheckMeta, run: Check['run']): Check => ({ ...
 
 type PageVerdict = Record<string, unknown> | null | { skip: string };
 
+/** Page 2, 3 … of a list (?page=2, /page/2/). Its title and links repeat page 1, so per-page content checks skip it. */
+export const PAGINATED = /([?&](page|paged|p|pg)=\d+)|(\/page\/\d+\/?$)/i;
+export const isPaginated = (url: string) => PAGINATED.test(url);
+
+/** Indexable: fetched with 200, not noindex, not canonicalised to another URL. */
+export const isIndexable = (ctx: AuditContext, p: Page) => ctx.classify(p).bucket === 'successful';
+
 /** Runs `fn` on every audited page: details → affected, null → fine, { skip } → could not evaluate. */
 export function perPage(ctx: AuditContext, fn: (p: Page) => PageVerdict): CheckResult {
   const affected: AffectedItem[] = [];

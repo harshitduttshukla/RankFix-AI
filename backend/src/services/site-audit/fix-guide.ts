@@ -1,4 +1,5 @@
 import type { CheckMeta } from './types.js';
+import { AUDIT_THRESHOLDS } from './audit.config.js';
 
 export interface FixGuide {
   issueType: string;
@@ -39,20 +40,23 @@ export function buildFixGuide(meta: CheckMeta, url: string, details: Record<stri
       steps.push(`Rewrite it to ${d.target ?? '140–160'} characters.`);
       break;
     case 'broken_internal_links':
+      for (const l of (d.links as string[] | undefined) ?? []) current.push(`Broken link: ${l}`);
+      steps.push(`Open ${url} and fix each link above: point it to a live page or remove it.`);
+      break;
     case 'broken_external_links':
       current.push(`Broken link: ${d.target}`, `Anchor text: ${q(d.anchor ?? '')}`, `Status: ${d.status}`);
       steps.push(`Open ${url}, find the link "${d.anchor ?? d.target}", and point it to a live page or remove it.`);
       break;
     case 'slow_pages':
       current.push(`Load time: ${d.loadMs} ms`, `Server response (TTFB): ${d.ttfbMs} ms`);
-      steps.push(Number(d.ttfbMs) > 800 ? 'The server is slow to respond: add page caching or a CDN, then check slow queries.' : 'The server is fine; reduce HTML size and blocking resources.');
+      steps.push(Number(d.ttfbMs) > AUDIT_THRESHOLDS.slowTtfbMs ? 'The server is slow to respond: add page caching or a CDN, then check slow queries.' : 'The server is fine; reduce HTML size and blocking resources.');
       break;
     case 'low_word_count':
       current.push(`Word count: ${d.wordCount} (target ${d.target}+)`);
       break;
     case 'url_poorly_formatted':
       current.push(`Problems: ${(d.problems as string[]).join(', ')}`);
-      steps.push('Choose a lowercase, hyphenated slug, change it in your CMS and add a 301 redirect from this URL.');
+      steps.push('Choose a lowercase, hyphenated, static slug with the main keyword, change it in your CMS and add a 301 redirect from this URL.');
       break;
     default:
       for (const col of meta.columns) {

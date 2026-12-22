@@ -1,4 +1,4 @@
-import { defineCheck, firstMeta, perPage } from './helpers.js';
+import { defineCheck, firstMeta, isIndexable, perPage } from './helpers.js';
 
 export default defineCheck(
   {
@@ -17,5 +17,5 @@ export default defineCheck(
     },
     columns: [{ key: 'problem', label: 'Problem' }],
   },
-  (ctx) => perPage(ctx, (p) => (firstMeta(p) ? null : { problem: p.html.metaDescriptions.length ? 'Empty meta description' : 'No meta description' })),
+  (ctx) => perPage(ctx, (p) => (!isIndexable(ctx, p) || firstMeta(p) ? null : { problem: p.html.metaDescriptions.length ? 'Empty meta description' : 'No meta description' })),
 );

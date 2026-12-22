@@ -125,7 +125,7 @@ export function registerShop(site: FixtureSite) {
     '/loop-a': redirect('/loop-b'),
     '/loop-b': redirect('/loop-a'),
     '/server-error': route('<h1>Oops</h1>', { status: 500 }),
-    '/slow': route(html({ title: 'A slow page that takes a while to answer requests', canonical: u('/slow') }), { delayMs: 900 }),
+    '/slow': route(html({ title: 'A slow page that takes a while to answer requests', canonical: u('/slow') }), { delayMs: 3100 }), // over slowLoadMs (3 s)
     '/timeout': route(html(), { delayMs: 5000 }),
     '/near-dup-a': route(html({ title: 'Near duplicate article A about the same topic', canonical: u('/near-dup-a'), body: `<p>${nearText}</p>` })),
     '/near-dup-b': route(html({ title: 'Near duplicate article B about the same topic', canonical: u('/near-dup-b'), body: `<p>${nearTextB}</p>` })),

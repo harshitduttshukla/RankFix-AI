@@ -1,4 +1,4 @@
-import { defineCheck, firstTitle, perPage } from './helpers.js';
+import { defineCheck, firstTitle, isIndexable, isPaginated, perPage } from './helpers.js';
 
 export default defineCheck(
   {
@@ -22,7 +22,8 @@ export default defineCheck(
   },
   (ctx) =>
     perPage(ctx, (p) => {
+      if (!isIndexable(ctx, p) || isPaginated(p.url)) return null;
       const title = firstTitle(p);
-      return title && title.length < ctx.t.titleMinChars ? { title, length: title.length, target: `${ctx.t.titleMinChars}–${ctx.t.titleMaxChars}` } : null;
+      return title && title.length < ctx.t.titleMinChars ? { title, length: title.length, target: `${ctx.t.titleMinChars}–60` } : null;
     }),
 );

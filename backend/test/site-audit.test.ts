@@ -103,7 +103,7 @@ describe('site audit end to end (fixture site)', () => {
     expect(check(o, 'mixed_content').status).toBe('PASSED'); // HTTP pages cannot have mixed content
     // C–J. on-page
     for (const t of ['title_missing', 'title_too_long', 'title_too_short', 'title_duplicate', 'title_multiple', 'meta_description_missing', 'meta_description_too_long',
-      'meta_description_too_short', 'meta_description_multiple', 'h1_missing', 'low_word_count', 'duplicate_content', 'url_poorly_formatted', 'dynamic_urls',
+      'meta_description_too_short', 'meta_description_multiple', 'h1_missing', 'low_word_count', 'duplicate_content', 'url_poorly_formatted',
       'parameter_page_patterns', 'canonical_missing', 'canonical_bad_target', 'canonical_multiple', 'canonical_mismatch', 'slow_pages', 'uncompressed_pages',
       'images_missing_alt', 'images_missing_dimensions', 'viewport_missing', 'lang_missing', 'charset_missing', 'doctype_missing', 'json_ld_invalid', 'hreflang_invalid',
       'too_many_links']) failed(t);
@@ -148,7 +148,8 @@ describe('site audit end to end (fixture site)', () => {
     expect(fix.current.join(' ')).toMatch(/characters/);
     expect(fix.ai.available).toBe(false);
     const broken = (await c.get(`/api/websites/${web.id}/audits/${id}/issues?type=broken_internal_links`).expect(200)).body;
-    expect(broken.items.find((i: { details: { target: string } }) => i.details.target.endsWith('/missing')).details.status).toBe('404');
+    const brokenRow = broken.items.find((i: { details: { targets: string[] } }) => i.details.targets.some((t) => t.endsWith('/missing')));
+    expect(brokenRow.details.statuses[brokenRow.details.targets.findIndex((t: string) => t.endsWith('/missing'))]).toBe('404');
 
     // Overview extras.
     expect(o.topIssues.length).toBe(5);

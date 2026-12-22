@@ -36,4 +36,4 @@ Object.assign(process.env, {
   AI_OUTPUT_MODE: 'json_schema',
   AI_MODEL: '',
 });
-Object.assign(process.env, { AUDIT_USER_AGENT: 'RankFixBot/1.0', AUDIT_DELAY_MS: '0', AUDIT_CONCURRENCY: '3', AUDIT_REQUEST_TIMEOUT_MS: '3000', AUDIT_RENDER_JS: 'false', PAGESPEED_API_KEY: '' });
+Object.assign(process.env, { AUDIT_USER_AGENT: 'RankFixBot/1.0', AUDIT_DELAY_MS: '0', AUDIT_CONCURRENCY: '3', AUDIT_REQUEST_TIMEOUT_MS: '4000', AUDIT_RENDER_JS: 'false', PAGESPEED_API_KEY: '' });

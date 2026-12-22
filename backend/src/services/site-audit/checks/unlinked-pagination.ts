@@ -1,7 +1,5 @@
-import { defineCheck } from './helpers.js';
+import { defineCheck, PAGINATED } from './helpers.js';
 import type { AffectedItem } from '../types.js';
-
-const PAGINATED = /([?&](page|paged|p|pg)=\d+)|(\/page\/\d+\/?$)/i;
 
 export default defineCheck(
   {

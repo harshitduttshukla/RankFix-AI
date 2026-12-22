@@ -85,7 +85,7 @@ export const PRODUCT = {
     reason: "The page ranks for “seo pricing guide” but the title never says SEO or pricing ranges.",
   },
   features: [
-    { title: "Audit the whole site", body: "72 technical checks on every page: broken links, duplicate titles, slow pages, redirects and more." },
+    { title: "Audit the whole site", body: "70 technical checks on every page: broken links, duplicate titles, slow pages, redirects and more." },
     { title: "Fix with AI", body: "Drafts are grounded in your Search Console queries and your page's own content. Claims it can't support are flagged." },
     { title: "Verify after publish", body: "RankFix recrawls the page to confirm the change is live, then measures clicks against the earlier baseline." },
   ],
@@ -95,7 +95,7 @@ export const AUDIT = {
   id: "audit",
   eyebrow: "Site audit",
   title: "Know what is broken, in order of what matters.",
-  body: "A crawl of your whole site with 72 checks. Each issue says how hard it is to fix and how much it matters, and explains how to fix it.",
+  body: "A crawl of your whole site with 70 checks. Each issue says how hard it is to fix and how much it matters, and explains how to fix it.",
   points: [
     "Health score from 0 to 100, compared with your last audit",
     "Duplicate titles and descriptions grouped by shared value",

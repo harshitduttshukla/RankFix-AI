@@ -6,16 +6,17 @@ import { env } from '../../config/env.js';
  */
 export const AUDIT_THRESHOLDS = {
   // H. Performance
-  slowLoadMs: 3000, // total load time of the HTML document
-  slowTtfbMs: 800,
+  // Thresholds marked [Ubersuggest] were fitted to Ubersuggest Pro's audit of the same site (URL-by-URL comparison).
+  slowLoadMs: 3000, // [Ubersuggest] total load time of the HTML document
+  slowTtfbMs: 800, // server response; used to explain why a slow page is slow, not to flag pages
   largeHtmlBytes: 2 * 1024 * 1024,
   maxResources: 30, // <script src> + stylesheets
   compressionMinBytes: 1400, // smaller responses are commonly sent uncompressed on purpose
 
   // C. Titles
-  titleMaxChars: 60,
-  titleMaxPixels: 580, // estimated Google SERP width
-  titleMinChars: 30,
+  titleMaxChars: 65, // [Ubersuggest]
+  titleMaxPixels: 580, // estimated Google SERP width (shown as information, does not flag)
+  titleMinChars: 30, // [Ubersuggest]
 
   // D. Meta description
   metaMaxChars: 160,

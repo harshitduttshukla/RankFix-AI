@@ -3,3 +3,6 @@
 .env.*
 !.env.example
 node_modules/
+
+# Ubersuggest exports used to compare audits (user data)
+ubersuggest*.csv
