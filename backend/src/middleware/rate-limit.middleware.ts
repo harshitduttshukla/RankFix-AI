@@ -33,3 +33,13 @@ export const aiLimiter = rateLimit({
   keyGenerator: (req) => `ai:${req.tenant?.projectId ?? 'unknown'}`,
   handler,
 });
+
+/** Audit starts per website. Must run after requireWebsiteAccess. */
+export const auditStartLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: process.env.NODE_ENV === 'test' ? 1000 : 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `audit:${req.params.websiteId ?? 'unknown'}`,
+  handler,
+});

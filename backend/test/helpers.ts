@@ -26,6 +26,7 @@ export async function client() {
     csrf,
     get: (url: string) => agent.get(url),
     post: (url: string, body?: object) => send('post', url, body),
+    put: (url: string, body?: object) => send('put', url, body),
     patch: (url: string, body?: object) => send('patch', url, body),
     delete: (url: string) => send('delete', url),
   };
