@@ -68,3 +68,23 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   return body as T;
 }
+
+/** Downloads a file response (CSV export). GET when there is no body, POST with JSON otherwise. */
+export async function apiDownload(path: string, filename: string, body?: unknown): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["x-csrf-token"] = await csrfToken();
+  }
+  const res = await fetch(path, { method: body !== undefined ? "POST" : "GET", headers, credentials: "same-origin", body: body !== undefined ? JSON.stringify(body) : undefined });
+  if (!res.ok) {
+    const e = (await res.json().catch(() => ({})))?.error ?? {};
+    throw new ApiError(res.status, e.code ?? "INTERNAL_ERROR", e.message ?? "Download failed", e.details);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

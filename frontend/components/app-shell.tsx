@@ -13,6 +13,7 @@ const NAV_GROUPS = [
     label: "Optimize",
     items: [
       { href: "/optimization/opportunities", label: "Opportunities" },
+      { href: "/audit", label: "Site Audit" },
       { href: "/optimization/history", label: "History", soon: true },
     ],
   },

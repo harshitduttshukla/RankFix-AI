@@ -527,3 +527,176 @@ export interface ReviewPayload {
   analysis: Analysis | null;
   recommendations: RecommendationReview[];
 }
+
+// ── Site Audit ──
+export type AuditStatus = "PENDING" | "RUNNING" | "COMPLETED" | "PARTIAL" | "FAILED" | "CANCELLED";
+export type AuditSeverity = "CRITICAL" | "WARNING" | "RECOMMENDATION";
+export type AuditDifficulty = "EASY" | "MODERATE" | "HARD";
+export type AuditImpact = "LOW" | "MEDIUM" | "HIGH";
+export type PageBucket = "successful" | "redirected" | "broken" | "blocked";
+export type BlockedReason = "robots_txt" | "meta_robots" | "x_robots_tag" | "canonicalised" | "non_html";
+
+export interface SiteAudit {
+  id: string;
+  websiteId: string;
+  status: AuditStatus;
+  mode: "site" | "single";
+  targetUrl: string | null;
+  phase: string | null;
+  config: { maxPages?: number };
+  pagesDiscovered: number;
+  pagesCrawled: number;
+  pagesFailed: number;
+  linksChecked: number;
+  score: number | null;
+  previousAuditId: string | null;
+  previousScore: number | null;
+  error: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface AuditListItem {
+  id: string;
+  status: AuditStatus;
+  mode: "site" | "single";
+  targetUrl: string | null;
+  score: number | null;
+  pagesCrawled: number;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface CheckColumn {
+  key: string;
+  label: string;
+  format?: "ms" | "bytes" | "number" | "url" | "list" | "percent";
+}
+
+export interface AuditCheck {
+  type: string;
+  category: string;
+  severity: AuditSeverity;
+  difficulty: AuditDifficulty;
+  impact: AuditImpact;
+  unit: "page" | "link" | "image" | "url" | "site";
+  label: string;
+  passedLabel: string;
+  explanation: { what: string; why: string; fix: string[] };
+  columns: CheckColumn[];
+  groupBy?: { label: string; field: string };
+  status: "PASSED" | "FAILED" | "NOT_APPLICABLE" | "ERROR" | null;
+  count: number;
+  pages: number;
+  ignored: number;
+  previous: number | null;
+  added: number | null;
+  removed: number | null;
+  note: string | null;
+  skippedCount: number;
+  handledByCanonical: number;
+}
+
+export interface AuditOverview {
+  audit: SiteAudit;
+  band: { min: number; key: "sound" | "quick_fixes" | "structural"; label: string } | null;
+  counters: {
+    pagesCrawled: number;
+    critical: number;
+    warnings: number;
+    recommendations: number;
+    blocked: number;
+    redirects: number;
+    broken: number;
+    newCritical: number;
+  } | null;
+  pagesDiscovered: { buckets: Record<PageBucket, number>; reasons: Record<BlockedReason, number>; total: number } | null;
+  topIssues: { type: string; pages: number; count: number; label: string; unit: AuditCheck["unit"]; severity: AuditSeverity; difficulty: AuditDifficulty; impact: AuditImpact }[];
+  checks: AuditCheck[];
+  history: { id: string; score: number; createdAt: string }[];
+  site: { limits?: { pageLimitReached: boolean; timeLimitReached: boolean; patternCapped: number; urlChecksCapped: number } } | null;
+  speed: SpeedSummary | null;
+  reasonLabels: Record<BlockedReason, string>;
+}
+
+export interface SpeedSummary {
+  sampled: number;
+  method: string;
+  desktop: { loadMs: number | null; lcpMs: number | null; fcpMs: number | null; ttfbMs: number | null };
+  mobile: { loadMs: number | null; lcpMs: number | null; fcpMs: number | null; ttfbMs: number | null };
+  slowest: { url: string; loadMs: number | null; lcpMs: number | null; pageBytes: number | null; causes: string[]; psiScore: number | null }[];
+  pageSpeedInsights: { enabled: boolean; tested: number };
+  failed: number;
+}
+
+export interface SpeedRow {
+  id: string;
+  url: string;
+  device: "desktop" | "mobile";
+  ttfbMs: number | null;
+  fcpMs: number | null;
+  lcpMs: number | null;
+  loadMs: number | null;
+  pageBytes: number | null;
+  requests: number | null;
+  causes: string[];
+  psiScore: number | null;
+  error: string | null;
+}
+
+export interface AuditIssueRow {
+  id: string;
+  issueType: string;
+  url: string;
+  details: Record<string, unknown> | null;
+  ignored: boolean;
+  severity: AuditSeverity;
+  difficulty: AuditDifficulty;
+  impact: AuditImpact;
+}
+
+export interface IssueCheckMeta extends Omit<AuditCheck, "status" | "count" | "pages" | "ignored" | "previous" | "added" | "removed" | "skippedCount" | "handledByCanonical"> {
+  truncated: boolean;
+  skipped: { count: number; items: { url: string; reason: string }[] } | null;
+  handledByCanonical: { url: string; canonical: string; value?: string }[];
+}
+
+export type AuditIssuesResponse =
+  | { check: IssueCheckMeta | null; grouped: false; total: number; page: number; pageSize: number; items: AuditIssueRow[] }
+  | { check: IssueCheckMeta | null; grouped: true; totalRows: number; totalGroups: number; page: number; pageSize: number; groups: { key: string; label: string; count: number; items: AuditIssueRow[] }[] };
+
+export interface AuditPageRow {
+  id: string;
+  url: string;
+  kind: string;
+  status: number | string | null;
+  finalUrl: string | null;
+  bucket: PageBucket;
+  reasons: string[];
+  title: string | null;
+  wordCount: number | null;
+  loadMs: number | null;
+  incomingLinks: number | null;
+  depth: number | null;
+}
+
+export interface AuditSettings {
+  maxPages: number;
+  includePatterns: string[];
+  excludePatterns: string[];
+  respectRobots: boolean;
+  device: "desktop" | "mobile";
+  ignoreParams: boolean;
+  speedTest: boolean;
+  speedSampleSize: number;
+}
+
+export interface FixGuide {
+  explanation: { what: string; why: string; fix: string[] };
+  issueType: string;
+  url: string;
+  current: string[];
+  steps: string[];
+  ai: { available: boolean; reason: string };
+}
