@@ -23,7 +23,7 @@ export function Eyebrow({ children, className = "" }: { children: ReactNode; cla
 /** Large, light, tightly tracked headline. */
 export function Heading({ id, children, className = "", as: Tag = "h2" }: { id?: string; children: ReactNode; className?: string; as?: "h1" | "h2" | "h3" }) {
   return (
-    <Tag id={id} className={`text-balance text-[34px] font-[380] leading-[1.06] tracking-[-0.05em] text-lp-ink sm:text-[46px] lg:text-[52px] ${className}`}>
+    <Tag id={id} className={`text-balance text-[34px] font-[380] leading-[1.08] tracking-[-0.035em] text-lp-ink sm:text-[46px] lg:text-[52px] ${className}`}>
       {children}
     </Tag>
   );

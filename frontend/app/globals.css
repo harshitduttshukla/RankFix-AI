@@ -5,8 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
-  --font-serif: var(--font-plex-serif), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   --color-paper: var(--paper);
@@ -118,7 +117,7 @@
   h1,
   h2,
   h3 {
-    @apply font-serif font-medium;
+    @apply font-sans font-semibold;
   }
   h1 {
     font-size: 25px;
@@ -141,7 +140,7 @@
 
 /* ───────── RankFix AI marketing site (landing page). Monochrome; dark and light values below. ───────── */
 @theme inline {
-  --font-lp-sans: var(--font-geist), system-ui, sans-serif;
+  --font-lp-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-lp-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-lp-bg: var(--lp-bg);
   --color-lp-panel: var(--lp-panel);

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import { Audit } from "@/components/landing/audit";
 import { Blog } from "@/components/landing/blog";
 import { Examples } from "@/components/landing/examples";
@@ -17,7 +17,6 @@ import { TimelineSection } from "@/components/landing/timeline-section";
 import { Value } from "@/components/landing/value";
 import { WorksWith } from "@/components/landing/works-with";
 
-const geist = Geist({ variable: "--font-geist", subsets: ["latin"], style: ["normal", "italic"], display: "swap" });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
@@ -52,7 +51,7 @@ const jsonLd = {
 
 export default function Home() {
   return (
-    <div className={`lp-root ${geist.variable} ${geistMono.variable} min-h-screen bg-lp-bg font-lp-sans text-lp-ink antialiased`}>
+    <div className={`lp-root ${geistMono.variable} min-h-screen bg-lp-bg font-lp-sans text-lp-ink antialiased`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <a
         href="#main"

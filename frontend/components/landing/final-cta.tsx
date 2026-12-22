@@ -5,7 +5,7 @@ export function FinalCta() {
   return (
     <Section labelledBy="final-title">
       <Container className="py-28 sm:py-36">
-        <h2 id="final-title" className="text-[40px] font-[360] leading-[1.02] tracking-[-0.06em] text-lp-ink sm:text-[60px] lg:text-[76px]" data-reveal>
+        <h2 id="final-title" className="text-[40px] font-[360] leading-[1.04] tracking-[-0.04em] text-lp-ink sm:text-[56px] lg:text-[70px]" data-reveal>
           {FINAL_CTA.line1}
           <br />
           <em className="font-[320] italic text-lp-ink2">{FINAL_CTA.line2}</em>

@@ -9,7 +9,7 @@ export function Hero() {
       <Container className="grid grid-cols-1 items-center gap-12 pb-20 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:pb-28 lg:pt-24">
         <div>
           <Eyebrow>{HERO.eyebrow}</Eyebrow>
-          <h1 id="hero-title" className="mt-6 text-[40px] font-[380] leading-[1.02] tracking-[-0.06em] text-lp-ink sm:text-[52px] lg:text-[62px]">
+          <h1 id="hero-title" className="mt-6 text-[40px] font-[380] leading-[1.04] tracking-[-0.04em] text-lp-ink sm:text-[50px] lg:text-[54px]">
             {HERO.line1}
             <br />
             <em className="font-[340] italic text-lp-ink2">
