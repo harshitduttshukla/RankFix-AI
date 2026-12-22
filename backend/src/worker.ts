@@ -8,13 +8,15 @@ import { failInterruptedDetections, startOpportunityWorker } from './workers/opp
 import { failInterruptedAIAnalyses, startAIAnalysisWorker } from './workers/ai-analysis.worker.js';
 import { resumeInterruptedVerifications, startApplyVerifyWorker } from './workers/apply-verify.worker.js';
 import { startMeasurementWorker } from './workers/measurement.worker.js';
+import { recoverSiteAudits, startSiteAuditWorker } from './workers/site-audit.worker.js';
 
 await failInterruptedCrawls();
 await failInterruptedDetections();
 await failInterruptedAIAnalyses();
 await resumeInterruptedVerifications();
-const workers = [startGscWorker(), startCrawlWorker(), startOpportunityWorker(), startAIAnalysisWorker(), startApplyVerifyWorker(), startMeasurementWorker()];
-logger.info('Workers started: gsc-sync, website-crawl, opportunity-detect, ai-analysis, apply-verify, measurement');
+await recoverSiteAudits();
+const workers = [startGscWorker(), startCrawlWorker(), startOpportunityWorker(), startAIAnalysisWorker(), startApplyVerifyWorker(), startMeasurementWorker(), startSiteAuditWorker()];
+logger.info('Workers started: gsc-sync, website-crawl, opportunity-detect, ai-analysis, apply-verify, measurement, site-audit');
 if (!isAiConfigured()) logger.warn('AI analysis is not configured (provider key / AI_MODEL); analysis jobs will fail');
 
 async function shutdown(signal: string) {

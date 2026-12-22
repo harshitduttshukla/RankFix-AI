@@ -17,7 +17,7 @@ export class FetchError extends Error {
   constructor(
     readonly code: FetchErrorCode,
     message: string,
-    readonly details?: { location?: string },
+    readonly details?: { location?: string; hops?: RedirectHop[]; loop?: boolean },
   ) {
     super(message);
   }
@@ -111,8 +111,15 @@ function agentFor(policy: NetworkPolicy, timeoutMs: number) {
   });
 }
 
+export interface RedirectHop {
+  url: string;
+  status: number;
+}
+
 export interface SafeFetchOptions {
   userAgent: string;
+  /** Default GET. HEAD returns an empty body (used for link checks). */
+  method?: 'GET' | 'HEAD';
   timeoutMs: number;
   maxBytes: number;
   maxRedirects: number;
@@ -126,6 +133,10 @@ export interface SafeFetchResult {
   requestedUrl: string;
   finalUrl: string;
   redirects: string[];
+  /** Each redirect response, in order (redirects[i] with its status). */
+  hops: RedirectHop[];
+  /** Final response: time to response headers, and to the end of the body. Redirect hops are excluded. */
+  timing: { ttfbMs: number; totalMs: number };
   status: number;
   headers: Headers;
   contentType: string;
@@ -140,14 +151,16 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
   const agent = agentFor(policy, opts.timeoutMs);
   const signal = AbortSignal.timeout(opts.timeoutMs);
   const redirects: string[] = [];
+  const hops: RedirectHop[] = [];
   let current = assertFetchableUrl(rawUrl, policy).toString();
 
   try {
     for (;;) {
       let res: Response;
+      const hopStart = performance.now();
       try {
         res = await fetch(current, {
-          method: 'GET',
+          method: opts.method ?? 'GET',
           redirect: 'manual',
           dispatcher: agent,
           signal,
@@ -160,35 +173,52 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
       } catch (err) {
         throw classify(err, signal);
       }
+      const ttfbMs = Math.round(performance.now() - hopStart);
+      const timing = () => ({ ttfbMs, totalMs: Math.round(performance.now() - hopStart) });
 
       if (REDIRECT.has(res.status)) {
         await res.body?.cancel().catch(() => {});
         const location = res.headers.get('location');
-        if (!location) return finalize(rawUrl, current, redirects, res, Buffer.alloc(0));
+        if (!location) return finalize(rawUrl, current, redirects, hops, timing(), res, Buffer.alloc(0));
         const next = new URL(location, current).toString();
-        if (redirects.length >= opts.maxRedirects) throw new FetchError('REDIRECT_LIMIT', `More than ${opts.maxRedirects} redirects`);
+        hops.push({ url: current, status: res.status });
+        if (next === current || redirects.includes(next)) {
+          throw new FetchError('REDIRECT_LIMIT', `Redirect loop back to ${next}`, { location: next, hops, loop: true });
+        }
+        if (redirects.length >= opts.maxRedirects) throw new FetchError('REDIRECT_LIMIT', `More than ${opts.maxRedirects} redirects`, { hops });
         assertFetchableUrl(next, policy);
         if (opts.inScope && !opts.inScope(next)) {
-          throw new FetchError('REDIRECT_OUT_OF_SCOPE', `Redirects outside the website to ${next}`, { location: next });
+          throw new FetchError('REDIRECT_OUT_OF_SCOPE', `Redirects outside the website to ${next}`, { location: next, hops });
         }
         redirects.push(current);
         current = next;
         continue;
       }
 
-      const body = await readCapped(res, opts.maxBytes, signal);
-      return finalize(rawUrl, current, redirects, res, body);
+      const body = opts.method === 'HEAD' ? Buffer.alloc(0) : await readCapped(res, opts.maxBytes, signal);
+      if (opts.method === 'HEAD') await res.body?.cancel().catch(() => {});
+      return finalize(rawUrl, current, redirects, hops, timing(), res, body);
     }
   } finally {
     void agent.close();
   }
 }
 
-function finalize(requestedUrl: string, finalUrl: string, redirects: string[], res: Response, body: Buffer): SafeFetchResult {
+function finalize(
+  requestedUrl: string,
+  finalUrl: string,
+  redirects: string[],
+  hops: RedirectHop[],
+  timing: SafeFetchResult['timing'],
+  res: Response,
+  body: Buffer,
+): SafeFetchResult {
   return {
     requestedUrl,
     finalUrl,
     redirects,
+    hops,
+    timing,
     status: res.status,
     headers: res.headers as unknown as Headers,
     contentType: (res.headers.get('content-type') ?? '').toLowerCase(),
