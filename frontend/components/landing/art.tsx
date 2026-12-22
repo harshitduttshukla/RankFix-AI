@@ -117,49 +117,62 @@ export function FanOutArt({ label, broken = [3, 9] }: { label: string; broken?: 
   );
 }
 
-/** Safety: an engraved padlock in front of a page. */
+/**
+ * Safety: an engraved padlock in front of a page. Everything is centred on one axis (CX): the page, the shackle, the body, the keyhole
+ * and the rings, which are centred on the whole lock and fit inside the viewBox. The shackle legs run
+ * down behind the body so the lock never shows a gap while the shackle drifts.
+ */
 export function LockArt({ label }: { label: string }) {
+  const CX = 200;
+  // Body 150 x 124 (about 6:5), shackle 64% of the body width.
+  const body = { x: CX - 75, y: 200, w: 150, h: 124 };
+  const ARC_Y = 152; // centre of the shackle's arc
+  const shackle = (r: number) => `M${CX - r} ${body.y + 16} V ${ARC_Y} A ${r} ${r} 0 0 1 ${CX + r} ${ARC_Y} V ${body.y + 16}`;
+  const lockCY = (ARC_Y - 48 + body.y + body.h) / 2; // middle of shackle top to body bottom
+  const key = { cy: body.y + body.h / 2 - 10 };
   return (
-    <svg viewBox="0 0 420 380" role="img" aria-label={label} className="h-auto w-full">
+    <svg viewBox="0 0 440 420" role="img" aria-label={label} className="h-auto w-full">
       <defs>
         <pattern id="lk-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(35)">
           <line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" strokeWidth="0.6" />
         </pattern>
         <clipPath id="lk-body">
-          <rect x="128" y="176" width="164" height="136" rx="14" />
+          <rect x={body.x} y={body.y} width={body.w} height={body.h} rx="14" />
         </clipPath>
       </defs>
       <g className="text-lp-ink" fill="none" stroke="currentColor">
         {/* Page behind */}
-        <rect x="60" y="30" width="230" height="300" rx="6" strokeOpacity="0.25" />
-        {[64, 76, 104, 116, 128, 140, 168, 180, 192].map((y, i) => (
-          <line key={y} x1="82" y1={y} x2={i % 3 === 2 ? 200 : 266} y2={y} strokeOpacity="0.15" />
+        <rect x={CX - 115} y="44" width="230" height="300" rx="6" strokeOpacity="0.25" />
+        {[68, 80, 108, 120, 132, 144, 172, 184].map((y, i) => (
+          <line key={y} x1={CX - 93} y1={y} x2={i % 3 === 2 ? CX + 25 : CX + 93} y2={y} strokeOpacity="0.15" />
         ))}
-        {/* Concentric guard lines */}
+        {/* Concentric guard lines, centred on the lock */}
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <circle key={i} cx="210" cy="244" r={120 + i * 14} strokeOpacity={0.1 - i * 0.012} />
+          <circle key={i} cx={CX} cy={lockCY} r={112 + i * 14} strokeOpacity={0.1 - i * 0.012} />
         ))}
-        {/* Shackle */}
+        {/* Shackle: a 14px tube between an outer and an inner edge */}
         <g className="lp-drift">
-          <path d="M160 178 V 128 A 50 50 0 0 1 260 128 V 178" strokeWidth="14" strokeOpacity="0.12" />
-          <path d="M160 178 V 128 A 50 50 0 0 1 260 128 V 178" strokeWidth="1.2" strokeOpacity="0.85" />
-          <path d="M174 178 V 128 A 36 36 0 0 1 246 128 V 178" strokeWidth="1" strokeOpacity="0.5" />
+          <path d={shackle(41)} strokeWidth="15" className="stroke-lp-bg" />
+          <path d={shackle(41)} strokeWidth="14" strokeOpacity="0.12" />
+          <path d={shackle(48)} strokeWidth="1.2" strokeOpacity="0.85" />
+          <path d={shackle(34)} strokeWidth="1" strokeOpacity="0.5" />
         </g>
         {/* Body with engraved hatching */}
-        <rect x="128" y="176" width="164" height="136" rx="14" className="fill-lp-bg" strokeOpacity="0.9" strokeWidth="1.2" />
+        <rect x={body.x} y={body.y} width={body.w} height={body.h} rx="14" className="fill-lp-bg" strokeOpacity="0.9" strokeWidth="1.2" />
         <g clipPath="url(#lk-body)">
-          <rect x="210" y="176" width="90" height="140" fill="url(#lk-hatch)" stroke="none" opacity="0.35" />
-          {Array.from({ length: 9 }, (_, i) => (
-            <line key={i} x1="128" y1={190 + i * 14} x2="292" y2={190 + i * 14} strokeOpacity="0.07" />
+          <rect x={CX} y={body.y} width={body.w / 2} height={body.h} fill="url(#lk-hatch)" stroke="none" opacity="0.35" />
+          {Array.from({ length: 8 }, (_, i) => (
+            <line key={i} x1={body.x} y1={body.y + 14 + i * 14} x2={body.x + body.w} y2={body.y + 14 + i * 14} strokeOpacity="0.07" />
           ))}
         </g>
-        <circle cx="210" cy="232" r="12" strokeOpacity="0.9" />
-        <path d="M204 242 L 202 270 H 218 L 216 242" strokeOpacity="0.9" />
+        {/* Keyhole, centred on the body */}
+        <circle cx={CX} cy={key.cy} r="11" strokeOpacity="0.9" />
+        <path d={`M${CX - 5} ${key.cy + 9} L ${CX - 7} ${key.cy + 34} H ${CX + 7} L ${CX + 5} ${key.cy + 9}`} strokeOpacity="0.9" />
       </g>
       <g style={{ font: "10px var(--font-geist-mono)" }} className="fill-lp-ink3">
-        <text x="300" y="60">approved_by</text>
-        <text x="300" y="76">page_version</text>
-        <text x="300" y="92">recrawl: match</text>
+        <text x={CX + 127} y="64">approved_by</text>
+        <text x={CX + 127} y="80">page_version</text>
+        <text x={CX + 127} y="96">recrawl: match</text>
       </g>
     </svg>
   );
