@@ -31,7 +31,7 @@ export function Score({ value, large = false }: { value: number; large?: boolean
     <span className="inline-flex items-center gap-2" title={`Opportunity score ${value.toFixed(1)} / 100`}>
       <span className={`font-mono font-medium ${large ? "text-[22px]" : "text-[13px]"}`}>{Math.round(value)}</span>
       <span className={`relative h-[5px] overflow-hidden rounded-full bg-line2 ${large ? "w-24" : "w-12"}`} aria-hidden>
-        <span className="absolute inset-y-0 left-0 rounded-full bg-teal" style={{ width: `${pct}%` }} />
+        <span className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: `${pct}%` }} />
       </span>
     </span>
   );

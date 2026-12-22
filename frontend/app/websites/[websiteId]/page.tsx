@@ -90,7 +90,7 @@ function CrawlPanel({ websiteId, latest, canCrawl }: { websiteId: string; latest
             </div>
             {active && (
               <div className="h-1.5 overflow-hidden rounded-full bg-rest-bg" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-teal transition-all" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-ink transition-all" style={{ width: `${pct}%` }} />
               </div>
             )}
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -113,7 +113,7 @@ function CrawlPanel({ websiteId, latest, canCrawl }: { websiteId: string; latest
             {c.error && <Banner tone={c.status === "FAILED" ? "coral" : "rest"}>{c.error}</Banner>}
             {detail.data && (detail.data.failures.length > 0 || detail.data.skipped.length > 0) && (
               <div>
-                <button className="cursor-pointer text-[12.5px] text-teal" onClick={() => setShowIssues((v) => !v)}>
+                <button className="cursor-pointer text-[12.5px] text-ink underline decoration-line underline-offset-2 hover:decoration-ink" onClick={() => setShowIssues((v) => !v)}>
                   {showIssues ? "Hide" : "Show"} {detail.data.failures.length} failed and {detail.data.skipped.length} skipped URLs
                 </button>
                 {showIssues && (
@@ -230,7 +230,7 @@ function PagesTable({ websiteId }: { websiteId: string }) {
               {pages.data?.items.map((p) => (
                 <tr key={p.id} className="hover:bg-rail">
                   <td className="max-w-md px-[11px] py-2">
-                    <Link href={`/websites/${websiteId}/pages/${p.id}`} className="block truncate font-medium text-ink no-underline hover:text-teal">
+                    <Link href={`/websites/${websiteId}/pages/${p.id}`} className="block truncate font-medium text-ink no-underline hover:underline">
                       {p.title ?? "(no title)"}
                     </Link>
                     <span className="block truncate font-mono text-[11.5px] text-ink3" title={p.url}>{pathOf(p.url)}</span>

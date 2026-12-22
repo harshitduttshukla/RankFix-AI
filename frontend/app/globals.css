@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
-/* Theme from seo-geo-mockup-v3: paper/ink neutrals; teal = system working, coral = a human holds it, rest = idle.
+/* App theme, matched to the landing page: monochrome ink on cool-grey paper. Colour only carries status:
+   teal = good / system working, coral = needs a human, amber = warning, rest = idle.
    Every colour is a variable with a light value (:root) and a dark value (.dark, set by next-themes). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-paper: var(--paper);
   --color-card: var(--card);
@@ -38,60 +39,62 @@
 
 :root {
   color-scheme: light;
-  --paper: #ecefed;
-  --card: #ffffff;
-  --rail: #fafbfa;
-  --hover: #f0f2f1;
-  --active: #e5eae8;
-  --ink: #12171a;
-  --ink2: #5c666c;
-  --ink3: #8a949a;
-  --line: #d6dbd9;
-  --line2: #e7eae9;
-  --coral: #b9463a;
-  --coral-bg: #fbebe8;
-  --coral-br: #f0d2cc;
-  --teal: #15706a;
-  --teal-dark: #115c57;
-  --teal-bg: #e1efed;
-  --teal-br: #c4deda;
-  --on-teal: #ffffff;
-  --amber: #8a5a12;
-  --amber-bg: #fbf3e4;
-  --amber-br: #eedcb8;
-  --rest: #6f787d;
-  --rest-bg: #f0f2f1;
-  --rest-br: #dde2e0;
-  --scrim: rgb(0 0 0 / 0.2);
+  /* Neutrals shared with the landing page (cool grey, hue 270). */
+  --paper: oklch(0.972 0.002 270);
+  --card: oklch(0.997 0.001 270);
+  --rail: oklch(0.985 0.002 270);
+  --hover: oklch(0.955 0.002 270);
+  --active: oklch(0.935 0.003 270);
+  --ink: oklch(0.18 0.003 270);
+  --ink2: oklch(0.4 0.004 270);
+  --ink3: oklch(0.52 0.004 270);
+  --line: oklch(0.885 0.003 270);
+  --line2: oklch(0.93 0.002 270);
+  /* Status only (actions are monochrome): good = the landing page's one accent, bad = its warm red. */
+  --coral: oklch(0.55 0.15 30);
+  --coral-bg: oklch(0.96 0.025 30);
+  --coral-br: oklch(0.88 0.055 30);
+  --teal: oklch(0.5 0.1 180);
+  --teal-dark: oklch(0.43 0.09 180);
+  --teal-bg: oklch(0.96 0.025 180);
+  --teal-br: oklch(0.87 0.05 180);
+  --on-teal: oklch(0.997 0.001 270);
+  --amber: oklch(0.52 0.11 75);
+  --amber-bg: oklch(0.965 0.035 85);
+  --amber-br: oklch(0.88 0.07 85);
+  --rest: oklch(0.5 0.004 270);
+  --rest-bg: oklch(0.955 0.002 270);
+  --rest-br: oklch(0.89 0.003 270);
+  --scrim: oklch(0 0 0 / 0.25);
 }
 
 .dark {
   color-scheme: dark;
-  --paper: #0e1214;
-  --card: #161b1e;
-  --rail: #12171a;
-  --hover: #1d2327;
-  --active: #252c30;
-  --ink: #e4eae8;
-  --ink2: #a6b0b5;
-  --ink3: #8a949a;
-  --line: #2d3539;
-  --line2: #232a2e;
-  --coral: #ee8b7b;
-  --coral-bg: #2c1916;
-  --coral-br: #5b2f28;
-  --teal: #5cbcb2;
-  --teal-dark: #7fcdc4;
-  --teal-bg: #11302c;
-  --teal-br: #1f4a45;
-  --on-teal: #08201d;
-  --amber: #e2b468;
-  --amber-bg: #2b2215;
-  --amber-br: #574323;
-  --rest: #949ea3;
-  --rest-bg: #1d2327;
-  --rest-br: #30393d;
-  --scrim: rgb(0 0 0 / 0.55);
+  --paper: oklch(0.14 0.003 270);
+  --card: oklch(0.175 0.003 270);
+  --rail: oklch(0.155 0.003 270);
+  --hover: oklch(0.21 0.003 270);
+  --active: oklch(0.24 0.003 270);
+  --ink: oklch(0.96 0.002 270);
+  --ink2: oklch(0.78 0.004 270);
+  --ink3: oklch(0.64 0.004 270);
+  --line: oklch(0.29 0.003 270);
+  --line2: oklch(0.23 0.003 270);
+  --coral: oklch(0.72 0.12 30);
+  --coral-bg: oklch(0.24 0.04 30);
+  --coral-br: oklch(0.37 0.07 30);
+  --teal: oklch(0.76 0.11 180);
+  --teal-dark: oklch(0.82 0.1 180);
+  --teal-bg: oklch(0.24 0.035 180);
+  --teal-br: oklch(0.36 0.06 180);
+  --on-teal: oklch(0.14 0.003 270);
+  --amber: oklch(0.8 0.12 80);
+  --amber-bg: oklch(0.25 0.04 80);
+  --amber-br: oklch(0.39 0.07 80);
+  --rest: oklch(0.7 0.004 270);
+  --rest-bg: oklch(0.21 0.003 270);
+  --rest-br: oklch(0.31 0.003 270);
+  --scrim: oklch(0 0 0 / 0.6);
 }
 
 /* Theme switch: next-themes swaps the class; the toggle wipes the new theme in with a view transition. */
@@ -121,7 +124,8 @@
   }
   h1 {
     font-size: 25px;
-    letter-spacing: -0.015em;
+    font-weight: 500;
+    letter-spacing: -0.03em;
   }
   h2 {
     font-size: 17px;
@@ -130,10 +134,10 @@
     font-size: 14.5px;
   }
   a {
-    @apply text-teal;
+    @apply text-ink underline decoration-line underline-offset-2 transition-colors hover:decoration-ink;
   }
   :focus-visible {
-    outline: 2px solid var(--color-teal);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 }

@@ -213,7 +213,7 @@ function Report({ o, websiteId }: { o: AuditOverview; websiteId: string }) {
                 role="tab"
                 aria-selected={tab === t.key}
                 onClick={() => setTab(t.key)}
-                className={`-mb-px cursor-pointer border-b-2 px-3 pb-[9px] text-[13px] ${tab === t.key ? "border-teal font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
+                className={`-mb-px cursor-pointer border-b-2 px-3 pb-[9px] text-[13px] ${tab === t.key ? "border-ink font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
               >
                 {t.label} <span className="font-mono text-[11.5px] text-ink3">{tabCount(t.key)}</span>
               </button>
@@ -232,7 +232,7 @@ function Report({ o, websiteId }: { o: AuditOverview; websiteId: string }) {
               <li key={x.type} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-[15px] py-3 md:grid-cols-[minmax(0,1fr)_150px_110px_110px_90px_auto]">
                 <div>
                   <div className="text-[13.4px] text-ink"><IssueTitle check={x} count={x.count - x.ignored} /></div>
-                  <button onClick={() => setExplain(x)} className="mt-0.5 cursor-pointer text-[12px] text-teal hover:underline">What is this and how do I fix it?</button>
+                  <button onClick={() => setExplain(x)} className="mt-0.5 cursor-pointer text-[12px] text-ink underline decoration-line underline-offset-2 hover:decoration-ink">What is this and how do I fix it?</button>
                   {x.ignored > 0 && <span className="ml-3 text-[11.5px] text-ink3">{x.ignored} ignored</span>}
                   {x.skippedCount > 0 && <span className="ml-3 text-[11.5px] text-ink3">{x.skippedCount} could not be checked</span>}
                 </div>

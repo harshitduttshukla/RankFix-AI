@@ -13,10 +13,10 @@ export function LogoMark({ className = "h-6 w-6" }: { className?: string }) {
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 text-lp-ink ${className}`}>
+    <span className={`inline-flex items-center gap-2 ${className || "text-lp-ink"}`}>
       <LogoMark />
       <span className="text-[16px] font-[500] tracking-[-0.03em]">
-        RankFix <span className="text-lp-ink3">AI</span>
+        RankFix <span className="opacity-55">AI</span>
       </span>
     </span>
   );

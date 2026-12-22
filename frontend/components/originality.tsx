@@ -60,8 +60,8 @@ export function OriginalityResult({ check }: { check: OriginalityCheck }) {
               <p className="rounded bg-coral-bg/40 px-1.5 py-1">“{m.passage}”</p>
               <p className="mt-1 text-ink2">{m.explanation}</p>
               <p className="mt-1 text-[11.5px] text-ink3">
-                Source: <a className="text-teal underline" href={m.source.url} target="_blank" rel="noreferrer noopener">{m.source.url}</a> ({FIELD[m.source.field] ?? m.source.field})
-                {m.alsoFoundIn.length > 0 && <> · also on {m.alsoFoundIn.map((x, j) => <a key={j} className="ml-1 text-teal underline" href={x.url} target="_blank" rel="noreferrer noopener">{new URL(x.url).pathname}</a>)}</>}
+                Source: <a className="text-ink underline" href={m.source.url} target="_blank" rel="noreferrer noopener">{m.source.url}</a> ({FIELD[m.source.field] ?? m.source.field})
+                {m.alsoFoundIn.length > 0 && <> · also on {m.alsoFoundIn.map((x, j) => <a key={j} className="ml-1 text-ink underline" href={x.url} target="_blank" rel="noreferrer noopener">{new URL(x.url).pathname}</a>)}</>}
               </p>
             </li>
           ))}

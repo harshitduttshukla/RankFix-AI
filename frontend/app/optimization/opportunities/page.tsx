@@ -87,7 +87,7 @@ export default function OpportunitiesPage() {
                 {list.data.items.map((o) => (
                   <tr key={o.id} className="align-top hover:bg-rail">
                     <td className="max-w-[340px] px-[11px] py-2.5">
-                      <Link href={`/optimization/opportunities/${o.id}`} className="block truncate font-medium text-ink no-underline hover:text-teal" title={o.pageUrl}>
+                      <Link href={`/optimization/opportunities/${o.id}`} className="block truncate font-medium text-ink no-underline hover:underline" title={o.pageUrl}>
                         {o.pageTitle ?? pathOf(o.pageUrl)}
                       </Link>
                       <span className="block truncate font-mono text-[11.5px] text-ink3">{pathOf(o.pageUrl)}</span>

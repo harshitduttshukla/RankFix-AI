@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 import { ApiError } from "@/lib/api";
 
 const BUTTON = {
-  primary: "border-teal bg-teal text-on-teal hover:bg-teal-dark",
+  primary: "border-ink bg-ink text-card hover:opacity-85",
   secondary: "border-line bg-card text-ink hover:bg-hover",
   danger: "border-coral-br bg-card text-coral hover:bg-coral-bg",
 };
@@ -25,7 +25,7 @@ export function Field({ label, hint, ...props }: InputHTMLAttributes<HTMLInputEl
     <label className="block space-y-1">
       <span className="text-[12.5px] font-medium text-ink2">{label}</span>
       <input
-        className="w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink3 focus:border-teal focus:ring-1 focus:ring-teal"
+        className="w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink3 focus:border-ink focus:ring-1 focus:ring-ink"
         {...props}
       />
       {hint && <span className="block text-[11.5px] text-ink3">{hint}</span>}

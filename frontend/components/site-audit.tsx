@@ -137,10 +137,10 @@ export function ScoreHistory({ points }: { points: { id: string; score: number; 
             </text>
           </g>
         ))}
-        <path d={d} fill="none" stroke="var(--teal)" strokeWidth="2" strokeLinejoin="round" />
+        <path d={d} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" />
         {points.map((p, i) => (
           <g key={p.id}>
-            <circle cx={x(i)} cy={y(p.score)} r="4" fill="var(--teal)" stroke="var(--card)" strokeWidth="2" />
+            <circle cx={x(i)} cy={y(p.score)} r="4" fill="var(--ink)" stroke="var(--card)" strokeWidth="2" />
             <rect x={x(i) - 12} y={0} width={24} height={H} fill="transparent" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
           </g>
         ))}
@@ -168,13 +168,25 @@ export function ProgressBar({ value, max, label }: { value: number; max: number;
         <span className="font-mono">{pct}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-line2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-        <div className="h-full rounded-full bg-teal transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
 }
 
 /** A detail value, formatted by its column type. */
+/** A list entry: "https://… (anchor) – 404" links only the URL and shows the rest as text. */
+function ListItem({ value }: { value: string }) {
+  if (!value.startsWith("http")) return value;
+  const cut = value.search(/\s/);
+  if (cut < 0) return <ExternalUrl url={value} />;
+  return (
+    <>
+      <ExternalUrl url={value.slice(0, cut)} /> <span className="break-normal text-ink2">{value.slice(cut + 1)}</span>
+    </>
+  );
+}
+
 export function Cell({ col, value }: { col: CheckColumn; value: unknown }): ReactNode {
   if (value === null || value === undefined || value === "") return <span className="text-ink3">—</span>;
   switch (col.format) {
@@ -195,7 +207,9 @@ export function Cell({ col, value }: { col: CheckColumn; value: unknown }): Reac
       return (
         <ul className="space-y-0.5">
           {items.slice(0, 5).map((v, i) => (
-            <li key={i} className="break-all">{String(v).startsWith("http") ? <ExternalUrl url={String(v)} /> : String(v)}</li>
+            <li key={i} className="break-all">
+              <ListItem value={String(v)} />
+            </li>
           ))}
           {items.length > 5 && <li className="text-ink3">+{items.length - 5} more</li>}
         </ul>
@@ -208,7 +222,7 @@ export function Cell({ col, value }: { col: CheckColumn; value: unknown }): Reac
 
 export function ExternalUrl({ url, label }: { url: string; label?: string }) {
   return (
-    <a href={url} target="_blank" rel="noreferrer noopener" className="break-all text-teal hover:underline">
+    <a href={url} target="_blank" rel="noreferrer noopener" className="break-all text-ink underline decoration-line underline-offset-2 hover:decoration-ink">
       {label ?? shortUrl(url)}
       <span aria-hidden className="ml-0.5 text-ink3">↗</span>
       <span className="sr-only"> (opens in a new tab)</span>
@@ -349,7 +363,7 @@ export function SettingsDialog({ websiteId, onClose, canEdit }: { websiteId: str
                 <span className="text-[12.5px] font-medium text-ink2">Max pages</span>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   {preset.map((n) => (
-                    <button type="button" key={n} onClick={() => set({ maxPages: n })} className={`cursor-pointer rounded-md border px-3 py-1 text-[13px] ${s.maxPages === n ? "border-teal bg-teal-bg text-teal" : "border-line bg-card text-ink"}`}>
+                    <button type="button" key={n} onClick={() => set({ maxPages: n })} className={`cursor-pointer rounded-md border px-3 py-1 text-[13px] ${s.maxPages === n ? "border-ink bg-ink text-card" : "border-line bg-card text-ink"}`}>
                       {n}
                     </button>
                   ))}

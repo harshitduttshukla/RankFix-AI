@@ -62,7 +62,7 @@ function Websites({ project }: { project: ProjectSummary }) {
           {websites.map((w) => (
             <li key={w.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <Link href={`/websites/${w.id}`} className="block truncate font-mono text-[12.5px] font-medium text-ink no-underline hover:text-teal">{w.baseUrl}</Link>
+                <Link href={`/websites/${w.id}`} className="block truncate font-mono text-[12.5px] font-medium text-ink no-underline hover:underline">{w.baseUrl}</Link>
                 <p className="text-[11.5px] text-ink3">
                   Blog path: {w.blogPathPrefix ?? "entire site"} · Update API: {w.hasUpdateSecret ? "configured" : "not configured"}
                 </p>

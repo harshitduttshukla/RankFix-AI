@@ -51,7 +51,7 @@ export default function PagesDiscoveredPage() {
               role="tab"
               aria-selected={on}
               onClick={() => set({ bucket: b.key, reason: b.key === "blocked" ? filters.reason : undefined })}
-              className={`-mb-px cursor-pointer border-b-2 px-3 pb-2 text-[13px] ${on ? "border-teal font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
+              className={`-mb-px cursor-pointer border-b-2 px-3 pb-2 text-[13px] ${on ? "border-ink font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
             >
               {b.label} <span className="font-mono text-[11.5px] text-ink3">{fmtInt(n)}</span>
             </button>

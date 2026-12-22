@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useLogout, useMe } from "@/hooks/use-auth";
 import { useCurrentProject } from "@/hooks/use-projects";
+import { Wordmark } from "./landing/logo";
 import { ThemeToggle } from "./theme-toggle";
 import { selectClass } from "./ui";
 
@@ -49,10 +50,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-[238px] shrink-0 overflow-y-auto border-r border-line bg-rail md:block">
         <div className="border-b border-line2 px-[17px] pb-[13px] pt-[17px]">
-          <div className="flex items-center gap-2">
-            <span className="h-[9px] w-[9px] rounded-full bg-teal" />
-            <span className="text-[15px] font-semibold">RankFix AI</span>
-          </div>
+          <Link href="/dashboard" className="no-underline" aria-label="RankFix AI dashboard">
+            <Wordmark className="text-ink" />
+          </Link>
           <small className="mt-[3px] block text-[11.5px] text-ink3">Existing pages · GSC evidence · human approval</small>
         </div>
         {projectSelect && <div className="border-b border-line2 px-[17px] py-[11px]">{projectSelect}</div>}

@@ -65,7 +65,7 @@ export default function IssueDetailsPage() {
             <SeverityChip severity={check.severity} />
             <span className="text-ink3">Difficulty</span> <Level value={check.difficulty} />
             <span className="text-ink3">Impact</span> <Level value={check.impact} />
-            <button onClick={() => setExplain(true)} className="cursor-pointer text-teal hover:underline">What is this and how do I fix it?</button>
+            <button onClick={() => setExplain(true)} className="cursor-pointer text-ink underline decoration-line underline-offset-2 hover:decoration-ink">What is this and how do I fix it?</button>
           </div>
         )}
       </div>
@@ -260,7 +260,7 @@ function GroupedTable({ data, ...p }: TableProps & { data: Extract<NonNullable<R
                   <button
                     aria-expanded={isOpen}
                     onClick={() => setOpen((s) => { const n = new Set(s); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n; })}
-                    className="cursor-pointer whitespace-nowrap rounded-full border border-teal-br bg-teal-bg px-2.5 py-0.5 text-[12px] text-teal"
+                    className="cursor-pointer whitespace-nowrap rounded-full border border-ink bg-ink px-2.5 py-0.5 text-[12px] text-card"
                   >
                     {g.count} pages {isOpen ? "▴" : "▾"}
                   </button>

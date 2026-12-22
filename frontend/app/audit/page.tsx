@@ -26,7 +26,7 @@ export default function AuditIndexPage() {
             <li key={w.id}>
               <Link href={`/audit/${w.id}`} className="flex items-center justify-between py-2.5 text-[13.4px] no-underline hover:bg-hover">
                 <span className="font-mono text-ink">{w.baseUrl}</span>
-                <span className="text-teal">Open audit →</span>
+                <span className="text-ink underline decoration-line underline-offset-2">Open audit →</span>
               </Link>
             </li>
           ))}

@@ -42,7 +42,7 @@ const REVIEW_TONE: Record<RecommendationReview["status"], Tone> = { PENDING: "co
 const PROPOSAL_TONE: Record<Proposal["status"], Tone> = { AWAITING_APPROVAL: "coral", APPROVED: "teal", REJECTED: "rest", APPLIED: "teal", SUPERSEDED: "rest", FAILED: "coral" };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const textareaClass =
-  "w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-teal focus:ring-1 focus:ring-teal";
+  "w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-ink focus:ring-1 focus:ring-ink";
 
 // ───────────────────────── Analysis ─────────────────────────
 
