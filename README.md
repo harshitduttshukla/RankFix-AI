@@ -48,6 +48,51 @@ cd backend && npm test                    # Vitest + Supertest against the real 
 - [ ] Phase 7b: Automated publishing (Site Update API / CMS integrations): not available
 - [x] Phase 8: Measurement. Post-change Search Console metrics vs the stored baseline for verified changes, from stored data only (observational, never causal). Remapping a property keeps old data separate; disconnecting keeps synced data unless deletion is requested.
 - [ ] Phase 9: Hardening and E2E
+- [x] Site Audit, phase 1: technical SEO scan with 72 checks, health score, Pages Discovered, duplicate grouping, ignore pages, CSV export and lab speed test (see below). AI fixes, scheduled audits and email alerts come later.
+
+## Site Audit
+
+A crawl of one website that reports technical SEO problems (broken pages, redirects, duplicate titles, slow pages and so on), with a 0–100 health score. Open it from **Site Audit** in the sidebar. VIEWERs can read reports; EDITORs can start audits, change crawl settings and ignore pages.
+
+### Run an audit locally
+
+1. Start Postgres/Redis, the API and the frontend as in [Run locally](#run-locally).
+2. Start the worker (`cd backend && npm run worker`). Audits run on the `site-audit` BullMQ queue, so nothing happens without it.
+3. For the speed test, install Chromium once: `npx playwright install chromium`.
+4. In the app, open **Site Audit**, choose a website and click **Run site audit**. To check one URL only, use **Audit one page**. **Crawl settings** stores per-website options: max pages, include/exclude patterns, robots.txt, desktop/mobile user agent, ignoring URL parameters and the speed sample.
+
+To see a full report without a real website, run the fixture audit. It crawls a local test shop with many deliberate problems and prints the summary:
+
+```bash
+cd backend && AUDIT_PRINT=1 npx vitest run test/site-audit.test.ts -t "crawls the fixture"
+```
+
+The env vars are in `backend/.env.example`; all are optional:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AUDIT_USER_AGENT` | `RankFixBot/1.0` | User agent and robots.txt token for the audit crawler |
+| `AUDIT_MAX_PAGES` | 500 | Upper limit for the per-website "max pages" setting |
+| `AUDIT_CONCURRENCY` / `AUDIT_DELAY_MS` | 5 / 100 | Parallel requests and the pause between them |
+| `AUDIT_REQUEST_TIMEOUT_MS` / `AUDIT_MAX_DURATION_MS` | 15 s / 45 min | Per request and per audit. An audit that hits the time limit ends as PARTIAL |
+| `AUDIT_RENDER_JS` | false | Render each page with Playwright before checking it (slower) |
+| `AUDIT_SPEED_MAX_SAMPLE` | 100 | Upper limit for how many pages the speed test measures |
+| `PAGESPEED_API_KEY` | unset | When set, PageSpeed Insights also tests the homepage and the 10 slowest pages. Skipped quietly when unset |
+
+The speed numbers are a **lab test**: headless Chromium with simulated network throttling, plus 4× CPU slowdown on mobile. They are not field data from real users.
+
+### Where thresholds live
+
+Every number a check compares against is in [`backend/src/services/site-audit/audit.config.ts`](backend/src/services/site-audit/audit.config.ts). This covers title and meta lengths, thin content, slow pages, click depth, the near-duplicate similarity (0.9), the parameter-pattern minimum (20 pages), SSL expiry warning days and so on. Score bands (`SCORE_BANDS`) and severity weights (`SCORE_WEIGHTS`) are in the same file. Change a value there and the next audit uses it.
+
+### Add a check
+
+1. Create `backend/src/services/site-audit/checks/<name>.ts` and export `defineCheck(meta, run)` from `checks/helpers.ts`. `meta` has a unique `type`, category, severity, difficulty, impact, unit, label, passedLabel, explanation `{what, why, fix[]}`, the detail `columns`, and optionally `groupBy` for duplicate grouping. `run(ctx)` returns the affected items.
+2. For a per-page check, use `perPage(ctx, (page) => details | null | { skip: reason })`. If the check can't decide for a page, return `{ skip }` instead of throwing. The page is then listed as "could not be checked", and a check that throws is recorded as ERROR without stopping the audit.
+3. Add it to the list in `checks/index.ts`. A duplicate `type` throws when the module loads.
+4. Add a passing and a failing case to `backend/test/site-audit-unit.test.ts`. The healthy-site fixture there already checks that a clean site passes it.
+
+The UI, CSV export, score, comparison with the previous audit and ignore list all pick up the new check without further changes.
 
 ## Reverse proxy and client IPs
 
