@@ -1,0 +1,78 @@
+import { AUDIT } from "./landing-content";
+import { Bars, Container, Eyebrow, Heading, Lead, MonoLabel, Section, Window } from "./primitives";
+
+export function Audit() {
+  const s = AUDIT.score;
+  return (
+    <Section id={AUDIT.id} labelledBy="audit-title">
+      <Container className="grid grid-cols-1 gap-14 py-24 sm:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <div data-reveal>
+          <Eyebrow>{AUDIT.eyebrow}</Eyebrow>
+          <Heading id="audit-title" className="mt-5">{AUDIT.title}</Heading>
+          <Lead className="mt-5">{AUDIT.body}</Lead>
+          <ul className="mt-8 space-y-3">
+            {AUDIT.points.map((p) => (
+              <li key={p} className="flex gap-3 text-[15px] text-lp-ink2">
+                <span aria-hidden="true" className="mt-[11px] h-px w-3 shrink-0 bg-lp-ink3" />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <figure data-reveal>
+          <Window url="Site audit · example.com">
+            <div className="flex flex-wrap items-center gap-6 border-b border-lp-line p-6">
+              <ScoreDial from={s.from} to={s.to} />
+              <div>
+                <MonoLabel>Site health</MonoLabel>
+                <p className="mt-1 text-[17px] text-lp-ink">{s.band}</p>
+                <p className="mt-1 font-lp-mono text-[13px] text-lp-ink2">
+                  {s.from} → {s.to} <span className="text-lp-good">(+{s.to - s.from})</span>
+                </p>
+              </div>
+            </div>
+            <ul className="divide-y divide-lp-line">
+              {AUDIT.rows.map((r) => (
+                <li key={r.label} className="grid grid-cols-2 gap-x-4 gap-y-2 px-6 py-3.5 sm:grid-cols-[minmax(0,1fr)_100px_90px] sm:items-center sm:gap-4">
+                  <span className="col-span-2 text-[14px] text-lp-ink2 sm:col-span-1">
+                    <strong className="font-[550] text-lp-ink">{r.count}</strong> {r.label}
+                  </span>
+                  <Bars level={r.difficulty} label="Difficulty" />
+                  <Bars level={r.impact} label="Impact" />
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center gap-4 border-t border-lp-line px-6 py-3.5 font-lp-mono text-[11.5px] text-lp-ink3" aria-hidden="true">
+              <span className="text-lp-ink3">difficulty · impact</span>
+              <span className="ml-auto rounded border border-lp-line px-2 py-1 text-lp-ink2">{AUDIT.actions[0]} ↓</span>
+              <span className="rounded border border-lp-line px-2 py-1 text-lp-ink2">{AUDIT.actions[1]}</span>
+            </div>
+          </Window>
+          <figcaption className="sr-only">
+            Example audit: health score up from {s.from} to {s.to}. Issues: {AUDIT.rows.map((r) => `${r.count} ${r.label}`).join("; ")}.
+          </figcaption>
+        </figure>
+      </Container>
+    </Section>
+  );
+}
+
+/** Score ring: the earlier score in white, the gain since then in the accent colour. */
+function ScoreDial({ from, to }: { from: number; to: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const arc = (v: number) => `${(c * 0.75 * v) / 100} ${c}`;
+  return (
+    <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
+      <g transform="rotate(135 44 44)" fill="none" strokeLinecap="round">
+        <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-ink/10" strokeWidth="5" strokeDasharray={arc(100)} />
+        <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-good" strokeWidth="5" strokeDasharray={arc(to)} />
+        <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-ink" strokeWidth="5" strokeDasharray={arc(from)} />
+      </g>
+      <text x="44" y="50" textAnchor="middle" className="fill-lp-ink" style={{ font: "300 22px var(--font-geist-mono)" }}>
+        {to}
+      </text>
+    </svg>
+  );
+}
