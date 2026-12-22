@@ -251,8 +251,18 @@ class AuditRun {
       for (const l of links) {
         if (l.isInternal && l.kind === 'a') this.enqueue(l.targetUrl, 'link');
       }
+      for (const f of facts) {
+        if (!f.html) continue;
+        for (const c of [...f.html.canonicals.slice(0, 1), ...f.html.pagination]) if (this.scope.isSameSite(c)) this.enqueue(c, 'link');
+      }
     }
-    this.log({ restored: facts.length, links: links.length }, 'Audit resumed');
+    // Images, files and external links are only status-checked after the crawl: collect them again, exactly as
+    // parseAndRecord does, or a resumed audit would skip those checks (already checked ones are not re-requested).
+    for (const l of links) {
+      if (l.kind === 'img') (l.isInternal ? this.resources : this.externals).add(l.targetUrl);
+      else if (!l.isInternal) this.externals.add(l.targetUrl);
+    }
+    this.log({ restored: facts.length, links: links.length, toCheck: this.resources.size + this.externals.size }, 'Audit resumed');
   }
 
   // ── crawl ──

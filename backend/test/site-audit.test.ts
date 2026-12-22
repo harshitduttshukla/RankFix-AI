@@ -258,6 +258,21 @@ describe('site audit end to end (fixture site)', () => {
     }
   });
 
+  it('a resumed audit still checks images and external links found before the restart', { timeout: 120_000 }, async () => {
+    const c = await clientWithProject('resume');
+    const web = await websiteFor(c);
+    const first = await audit(c, web.id);
+    expect(check(first.overview, 'broken_images').status).toBe('FAILED');
+    // Simulate a worker that died after the crawl, before the link checks: pages and links are stored, status checks are not.
+    await prisma.siteAuditPage.deleteMany({ where: { auditId: first.id, kind: { in: ['resource', 'external'] } } });
+    await prisma.siteAudit.update({ where: { id: first.id }, data: { status: 'RUNNING', phase: 'crawling', completedAt: null, score: null } });
+    await runSiteAudit(first.id, { speedTester: fakeSpeed });
+    const after = (await c.get(`/api/websites/${web.id}/audits/${first.id}`).expect(200)).body as Overview;
+    expect(check(after, 'broken_images')).toMatchObject({ status: 'FAILED', count: check(first.overview, 'broken_images').count });
+    expect(check(after, 'broken_external_links').count).toBe(check(first.overview, 'broken_external_links').count);
+    expect(await prisma.siteAuditPage.count({ where: { auditId: first.id, kind: 'external' } })).toBeGreaterThan(0);
+  });
+
   it('enforces roles and tenant isolation', async () => {
     const owner = await clientWithProject('owner');
     const web = await websiteFor(owner);
