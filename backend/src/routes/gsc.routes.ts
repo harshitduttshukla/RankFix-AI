@@ -3,7 +3,7 @@ import { gscController } from '../controllers/gsc.controller.js';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import { requireProjectAccess } from '../middleware/project-access.middleware.js';
 import { validate } from '../middleware/validation.middleware.js';
-import { OAuthCallbackQuery, PerformanceQuery, SelectPropertyBody, SyncBody } from '../schemas/gsc.schema.js';
+import { DisconnectQuery, OAuthCallbackQuery, PerformanceQuery, SelectPropertyBody, SyncBody } from '../schemas/gsc.schema.js';
 import { ProjectParams } from '../schemas/project.schema.js';
 
 /** Mounted at /api/projects/:projectId/gsc */
@@ -17,7 +17,7 @@ projectGscRoutes.get('/properties', requireProjectAccess('ADMIN'), gscController
 projectGscRoutes.post('/select-property', requireProjectAccess('ADMIN'), validate({ body: SelectPropertyBody }), gscController.selectProperty);
 projectGscRoutes.post('/sync', requireProjectAccess('EDITOR'), validate({ body: SyncBody }), gscController.sync);
 projectGscRoutes.get('/performance', requireProjectAccess('VIEWER'), validate({ query: PerformanceQuery }), gscController.performance);
-projectGscRoutes.delete('/', requireProjectAccess('ADMIN'), gscController.disconnect);
+projectGscRoutes.delete('/', requireProjectAccess('ADMIN'), validate({ query: DisconnectQuery }), gscController.disconnect);
 
 /** Mounted at /api/gsc — OAuth redirect target (authorization re-checked inside via signed state + session). */
 export const gscOAuthRoutes = Router();

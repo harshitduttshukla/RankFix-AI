@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { opportunityController } from '../controllers/opportunity.controller.js';
 import { applyController } from '../controllers/apply.controller.js';
+import { measurementController } from '../controllers/measurement.controller.js';
+import { MeasurementsQuery } from '../schemas/measurement.schema.js';
 import { reviewController } from '../controllers/review.controller.js';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import { requireProjectAccess } from '../middleware/project-access.middleware.js';
@@ -65,3 +67,7 @@ optimizationRoutes.post(`${opp}/:id/reanalyze`, requireProjectAccess('EDITOR'), 
 // Phase 7a: manual apply + recrawl verification. Never writes to the website.
 optimizationRoutes.post(`${prop}/mark-applied`, requireProjectAccess('EDITOR'), validate({ params: ProposalParams }), applyController.markApplied);
 optimizationRoutes.post(`${opp}/:id/abandon`, requireProjectAccess('EDITOR'), validate({ params: OpportunityParams, body: ReasonBody }), applyController.abandon);
+
+// Phase 8: post-change measurement from stored Search Console data (observational; never attributes causation).
+optimizationRoutes.get('/measurements', requireProjectAccess('VIEWER'), validate({ query: MeasurementsQuery }), measurementController.list);
+optimizationRoutes.post('/measurements/refresh', requireProjectAccess('EDITOR'), measurementController.refresh);

@@ -19,6 +19,7 @@ import { opportunityAnalysisService } from '../ai/opportunity-analysis.service.j
 import { originalityService, originalityTarget, type OriginalityDecision } from '../originality/originality.service.js';
 import { opportunityService } from '../optimization/opportunity.service.js';
 import { applyView } from '../apply/apply.service.js';
+import { measurementContext } from '../measurement/measurement.service.js';
 import { buildProposalValues, defaultChangeType, ProposalInputError, proposalHash, type VersionValues } from './proposal-builder.js';
 import { evaluateStaleness, type EvidenceSnapshot, type StaleReason } from './staleness.js';
 
@@ -268,6 +269,8 @@ export const reviewService = {
       : null;
 
     const limits = draftLimits();
+    const measurement = await measurementContext(tenant, opp.websiteId);
+    const hasOpenWork = reviews.some((r) => r.proposals.some((p) => p.status === 'AWAITING_APPROVAL' || p.status === 'APPROVED' || (p.run && p.run.status !== 'APPLIED' && p.run.verificationError !== 'ABANDONED')));
     return {
       opportunity: detail,
       page: {
@@ -280,7 +283,7 @@ export const reviewService = {
       },
       analysisState: state,
       // Phase 7a: close the unapplied remainder of a proposed/applying opportunity.
-      canAbandon: opp.status === 'PROPOSED' || opp.status === 'APPLYING',
+      canAbandon: opp.status === 'PROPOSED' || opp.status === 'APPLYING' || (opp.status === 'APPLIED' && hasOpenWork),
       latestRun,
       analysis: analysis && {
         id: analysis.id,
@@ -342,7 +345,7 @@ export const reviewService = {
             requireCheck: originalityCfg.requireCheck,
             checks: checks.get(r.id) ?? [],
           },
-          proposals: r.proposals.map((p) => ({ ...proposalView(p, page.currentVersionId), run: undefined, apply: applyView(p, opp.status, p.run) })),
+          proposals: r.proposals.map((p) => ({ ...proposalView(p, page.currentVersionId), run: undefined, apply: applyView(p, opp.status, p.run, measurement) })),
         };
       }),
     };

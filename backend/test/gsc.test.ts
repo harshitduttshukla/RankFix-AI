@@ -286,11 +286,12 @@ describe('GSC tenant isolation & disconnect', () => {
     expect(own.totals.impressions).toBe(0);
   });
 
-  it('disconnect revokes at Google and removes connection, properties and data', async () => {
+  it('disconnect with deleteData=true revokes at Google and removes connection, properties and data', async () => {
     const c = await connectedWithProperty();
     fake.rowsFor = sampleRows;
     await runGscSync(syncData(c, 1));
-    await c.delete(`/api/projects/${c.project.id}/gsc`).expect(204);
+    // A plain disconnect keeps synced data (Phase 8, GSC-02; see measurement.test.ts); deletion must be explicit.
+    await c.delete(`/api/projects/${c.project.id}/gsc?deleteData=true`).expect(204);
     expect(fake.revoked).toEqual(['refresh-token-from-google']);
     expect(await prisma.gSCConnection.count()).toBe(0);
     expect(await prisma.gSCProperty.count()).toBe(0);

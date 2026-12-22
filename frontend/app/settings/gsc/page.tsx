@@ -74,7 +74,11 @@ function Connection({ project }: { project: ProjectSummary }) {
             <Button
               variant="danger"
               disabled={disconnect.isPending}
-              onClick={() => confirm("Disconnect Search Console? Synced data for this project will be deleted.") && disconnect.mutate()}
+              onClick={() => {
+                if (!confirm("Disconnect Search Console? Google access is revoked; data already synced is kept so past and pending measurements stay available.")) return;
+                const deleteData = confirm("Also delete all synced Search Console data for this project? Stored measurement results are kept either way. Click Cancel to keep the data.");
+                disconnect.mutate({ deleteData });
+              }}
             >
               Disconnect
             </Button>
@@ -88,13 +92,15 @@ function Connection({ project }: { project: ProjectSummary }) {
         ) : (
           <div className="space-y-3">
             <p className="text-[13px] text-ink2">
-              {s.revoked
+              {s.disconnected
+                ? "Search Console was disconnected. Previously synced data is kept; reconnect to resume syncing."
+                : s.revoked
                 ? "Google access was revoked or expired. Reconnect to keep syncing."
                 : "Connect the Google account that has access to your Search Console property. We only request read-only access."}
             </p>
             {isAdmin(project) ? (
               <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
-                {s.revoked ? "Reconnect Google" : "Connect Google Search Console"}
+                {s.revoked || s.disconnected ? "Reconnect Google" : "Connect Google Search Console"}
               </Button>
             ) : (
               <p className="text-[13px] text-ink3">Ask a project admin to connect Search Console.</p>

@@ -31,3 +31,6 @@ export const OAuthCallbackQuery = z.object({
 export type SelectPropertyInput = z.infer<typeof SelectPropertyBody>;
 export type SyncInput = z.infer<typeof SyncBody>;
 export type PerformanceInput = z.infer<typeof PerformanceQuery>;
+
+/** ?deleteData=true deletes synced analytics too; the default keeps them (history for measurements). */
+export const DisconnectQuery = z.object({ deleteData: z.enum(['true', 'false']).optional().transform((v) => v === 'true') });

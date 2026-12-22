@@ -11,6 +11,7 @@ import { logger } from '../../utils/logger.js';
 import { crawlerConfig } from '../crawler/config.js';
 import { runCrawl, VERIFICATION_CRAWL, type RunOptions } from '../crawler/crawl-runner.js';
 import { proposalHash } from '../review/proposal-builder.js';
+import { measurementReport, type MeasurementContext } from '../measurement/measurement.service.js';
 import { baselineRow, baselineSummary, computeBaseline } from './baseline.js';
 import { verifyChange, type VersionFields } from './verify.js';
 
@@ -27,8 +28,11 @@ type Scope = { organizationId: string; projectId: string };
 
 /** Opportunity states from which an approved proposal may be applied. */
 const APPLY_OPEN: OpportunityStatus[] = ['PROPOSED', 'APPLYING', 'APPLIED'];
-/** Opportunity states that may be abandoned (REVIEWED/PROPOSED without runs can also use the existing reject). */
-const ABANDONABLE: OpportunityStatus[] = ['PROPOSED', 'APPLYING'];
+/**
+ * Opportunity states that may be abandoned (REVIEWED/PROPOSED without runs can also use the existing reject).
+ * APPLIED: closes leftover proposals/unverified runs so the opportunity can complete after measurement (Phase 8).
+ */
+const ABANDONABLE: OpportunityStatus[] = ['PROPOSED', 'APPLYING', 'APPLIED'];
 const ACTIVE_RUN: RunStatus[] = ['APPLYING', 'AWAITING_CHANGE', 'FAILED'];
 
 export type VerificationError =
@@ -362,12 +366,20 @@ export async function resumeApplyingRuns(olderThan = new Date(Date.now() - 2 * 6
 export function applyView(
   proposal: { status: string },
   opportunityStatus: OpportunityStatus,
-  run: { id: string; status: RunStatus; verificationError: string | null; verificationDetail: unknown; verificationAttempts: number; lastCheckedAt: Date | null; verifiedAt: Date | null; newVersionId: string | null; previousVersionId: string; createdAt: Date; measurements: unknown[] } | null,
+  run: { id: string; status: RunStatus; verificationError: string | null; verificationDetail: unknown; verificationAttempts: number; lastCheckedAt: Date | null; verifiedAt: Date | null; newVersionId: string | null; previousVersionId: string; createdAt: Date; measurements: Parameters<typeof measurementReport>[0]['measurements'] } | null,
+  measurement: MeasurementContext | null = null,
 ) {
   const eligible = proposal.status === 'APPROVED' && APPLY_OPEN.includes(opportunityStatus);
   return {
     canMarkApplied: eligible && !run,
     canRetry: eligible && Boolean(run && isRetryable(run)),
-    run: run && { ...run, retryable: isRetryable(run), baseline: run.measurements[0] ?? null, measurements: undefined },
+    run: run && {
+      ...run,
+      retryable: isRetryable(run),
+      baseline: run.measurements.find((m) => m.kind === 'BASELINE') ?? null,
+      // Phase 8: post-change measurement report for verified runs.
+      measurement: run.status === 'APPLIED' && measurement ? measurementReport(run, measurement) : null,
+      measurements: undefined,
+    },
   };
 }

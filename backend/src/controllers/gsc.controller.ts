@@ -48,7 +48,7 @@ export const gscController = {
   }) satisfies RequestHandler,
 
   disconnect: (async (req, res) => {
-    await gscService.disconnect(req.tenant!);
+    await gscService.disconnect(req.tenant!, { deleteData: res.locals.query?.deleteData === true });
     res.status(204).end();
   }) satisfies RequestHandler,
 };

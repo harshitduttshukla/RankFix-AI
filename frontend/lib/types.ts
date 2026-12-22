@@ -50,6 +50,8 @@ export interface GscPropertyMapping {
 export interface GscStatus {
   connected: boolean;
   revoked: boolean;
+  /** A user disconnected; synced data was kept. */
+  disconnected: boolean;
   googleEmail: string | null;
   connectedAt: string | null;
   properties: GscPropertyMapping[];
@@ -437,6 +439,34 @@ export interface ApplyRun {
   createdAt: string;
   retryable: boolean;
   baseline: ApplyBaseline | null;
+  /** Post-change measurement (Phase 8); present for verified runs. */
+  measurement: MeasurementReport | null;
+}
+
+export interface MeasuredWindow {
+  window: { start: string; end: string };
+  clicks: number;
+  impressions: number;
+  ctr: number | null;
+  position: number | null;
+  daysWithData: number | null;
+  dataComplete: boolean;
+}
+
+export type MeasurementWarning = "BASELINE_INCOMPLETE" | "POST_INCOMPLETE" | "LOW_VOLUME" | "NO_IMPRESSIONS";
+
+export interface MeasurementReport {
+  status: "MEASURED" | "PENDING" | "NOT_MEASURABLE";
+  reason: "AWAITING_FINAL_DATA" | "SYNC_BEHIND" | "GSC_DISCONNECTED" | "NO_BASELINE" | "PROPERTY_CHANGED" | "NOT_VERIFIED" | null;
+  baseline: MeasuredWindow | null;
+  post: MeasuredWindow | null;
+  plannedPost?: { start: string; end: string } | null;
+  readyOn?: string | null;
+  excluded: { start: string; end: string } | null;
+  comparable: boolean;
+  warnings: MeasurementWarning[];
+  difference: { clicks: number; impressions: number; ctr: number | null; position: number | null } | null;
+  caveat: string;
 }
 
 export interface ProposalApply {

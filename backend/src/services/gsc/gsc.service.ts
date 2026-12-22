@@ -105,7 +105,9 @@ export const gscService = {
     const properties = await gscRepository.listProperties(tenant);
     return {
       connected: Boolean(connection && !connection.revokedAt),
-      revoked: Boolean(connection?.revokedAt),
+      // revoked: Google access ended on its own (reconnect needed); disconnected: a user disconnected and data was kept.
+      revoked: Boolean(connection?.revokedAt && !connection.disconnectedAt),
+      disconnected: Boolean(connection?.disconnectedAt),
       googleEmail: connection?.googleEmail ?? null,
       connectedAt: connection?.updatedAt ?? null,
       properties: properties.map((p) => ({
@@ -163,11 +165,12 @@ export const gscService = {
           action: 'gsc.property_selected',
           entityType: 'GSCProperty',
           entityId: property.id,
-          metadata: { siteUrl: site.siteUrl, websiteId: website.id },
+          metadata: { siteUrl: site.siteUrl, websiteId: website.id, detachedPropertyId: property.detachedPropertyId },
         },
         tx,
       );
-      return property;
+      const { detachedPropertyId: _d, ...view } = property;
+      return view;
     });
   },
 
@@ -211,6 +214,8 @@ export const gscService = {
     const end = input.end ? utcDay(input.end) : latestFinalGscDate();
     const start = input.start ? utcDay(input.start) : addDays(end, -27);
     let propertyId: string | undefined;
+    // Without a website filter, only currently mapped properties count: detached history is never mixed in.
+    const propertyIds = input.websiteId ? undefined : await gscRepository.attachedPropertyIds(tenant);
     if (input.websiteId) {
       const property = (await gscRepository.listProperties(tenant)).find((p) => p.websiteId === input.websiteId);
       if (!property) throw notFound('Search Console property for website');
@@ -218,7 +223,7 @@ export const gscService = {
     }
     const pageUrl = input.pageUrl ? normalizePageUrl(input.pageUrl) : undefined;
     if (input.pageUrl && !pageUrl) throw new AppError('VALIDATION_ERROR', 'Invalid pageUrl');
-    const f = { start, end, propertyId, pageUrl: pageUrl ?? undefined };
+    const f = { start, end, propertyId, propertyIds, pageUrl: pageUrl ?? undefined };
 
     const window = { start: isoDate(start), end: isoDate(end) };
     if (pageUrl) {
@@ -252,16 +257,23 @@ export const gscService = {
     };
   },
 
-  async disconnect(tenant: TenantContext) {
+  /**
+   * Revokes Google access and erases the token. Synced data and property mappings are kept unless deleteData is
+   * explicitly requested, so measurements of applied changes keep their history.
+   */
+  async disconnect(tenant: TenantContext, opts: { deleteData?: boolean } = {}) {
     const connection = await gscRepository.getConnection(tenant);
     if (!connection) return;
-    try {
-      await gscApi().revoke(decryptSecret(connection.refreshTokenEnc));
-    } catch (err) {
-      logger.warn({ err }, 'Google token revocation failed; deleting local connection anyway');
+    if (connection.refreshTokenEnc) {
+      try {
+        await gscApi().revoke(decryptSecret(connection.refreshTokenEnc));
+      } catch (err) {
+        logger.warn({ err }, 'Google token revocation failed; erasing the local token anyway');
+      }
     }
     await prisma.$transaction(async (tx) => {
-      await gscRepository.deleteConnection(tenant, tx); // cascades properties + analytics
+      if (opts.deleteData) await gscRepository.deleteConnection(tenant, tx); // cascades properties + analytics
+      else await gscRepository.softDisconnect(connection.id, tx);
       await auditRepository.record(
         {
           organizationId: tenant.organizationId,
@@ -270,6 +282,7 @@ export const gscService = {
           action: 'gsc.disconnected',
           entityType: 'GSCConnection',
           entityId: connection.id,
+          metadata: { dataDeleted: Boolean(opts.deleteData) },
         },
         tx,
       );

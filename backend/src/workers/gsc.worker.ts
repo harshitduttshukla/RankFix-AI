@@ -1,6 +1,7 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { redis } from '../config/redis.js';
 import { GSC_SYNC_QUEUE } from '../queues/gsc.queue.js';
+import { enqueueMeasurement } from '../queues/measurement.queue.js';
 import { markGscSyncFailed, runGscSync, SyncAbortedError, type GscSyncJobData } from '../services/gsc/gsc-sync.service.js';
 import { opportunityService } from '../services/optimization/opportunity.service.js';
 import { logger } from '../utils/logger.js';
@@ -22,6 +23,12 @@ export function startGscWorker() {
         await opportunityService.requestDetection(job.data, { trigger: 'GSC_SYNC', userId: null });
       } catch (err) {
         logger.error({ err, projectId: job.data.projectId }, 'Could not queue opportunity detection after GSC sync');
+      }
+      // New final data may complete post-change windows (Phase 8). Likewise must not fail the sync.
+      try {
+        await enqueueMeasurement({ organizationId: job.data.organizationId, projectId: job.data.projectId });
+      } catch (err) {
+        logger.error({ err, projectId: job.data.projectId }, 'Could not queue measurement after GSC sync');
       }
       return result;
     },

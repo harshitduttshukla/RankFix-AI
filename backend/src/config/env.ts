@@ -115,6 +115,11 @@ const EnvSchema = z.object({
   AI_BODY_MAX_CHANGE_RATIO: z.coerce.number().gt(0).max(1).default(0.85),
   AI_BODY_MIN_TERM_OVERLAP: z.coerce.number().min(0).max(1).default(0.4),
   AI_BODY_MIN_FACT_PRESERVATION: z.coerce.number().min(0).max(1).default(1),
+  // Post-change measurement (Phase 8). The post window starts this many days after the change was verified (Google
+  // must recrawl and re-rank; those days are excluded), and is as long as the baseline window.
+  MEASUREMENT_SETTLE_DAYS: z.coerce.number().int().min(0).max(60).default(7),
+  // Below this many impressions in either window the comparison is flagged as low-volume (shown, with a warning).
+  MEASUREMENT_MIN_IMPRESSIONS: z.coerce.number().int().min(0).default(100),
   // Content originality check (internal corpus only; no external provider). See docs/ORIGINALITY.md.
   ORIGINALITY_CHECKER: z.enum(['internal', 'none']).default('internal'),
   // off: never check · warn: show matches only · require_ack: significant matches need acknowledgment · block: significant matches block approval

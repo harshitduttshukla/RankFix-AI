@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { ReviewActions } from "@/hooks/use-review";
 import { fmtDateTime, fmtInt, fmtPct, fmtPos } from "@/lib/format";
-import type { Analysis, AnalysisState, ApplyRun, ChangeType, Proposal, RecommendationReview, RejectionReason, ReviewPayload } from "@/lib/types";
+import type { Analysis, AnalysisState, ApplyRun, ChangeType, MeasurementReport, Proposal, RecommendationReview, RejectionReason, ReviewPayload } from "@/lib/types";
 import { OriginalityGate, OriginalitySection } from "./originality";
 import { Banner, Button, Card, Chip, ErrorText, selectClass, type Tone } from "./ui";
 
@@ -633,8 +633,85 @@ function ApplyPanel({ p, canApply, actions }: { p: Proposal; canApply: boolean; 
         )}
       </div>
       {run && <RunStatus run={run} />}
-      {run && <BaselineView run={run} />}
+      {run && (run.measurement ? <MeasurementView report={run.measurement} /> : <BaselineView run={run} />)}
       {actions.markApplied.variables?.proposalId === p.id && <ErrorText error={actions.markApplied.error} />}
+    </div>
+  );
+}
+
+// ───────────────────────── Measurement (Phase 8) ─────────────────────────
+
+const PENDING_TEXT: Record<string, string> = {
+  AWAITING_FINAL_DATA: "Waiting for the post-change window to be final in Search Console",
+  SYNC_BEHIND: "Waiting for the next Search Console sync to cover the post-change window",
+  GSC_DISCONNECTED: "Search Console is disconnected or its access was revoked; reconnect it to finish this measurement",
+};
+const NOT_MEASURABLE_TEXT: Record<string, string> = {
+  NO_BASELINE: "No pre-change baseline was stored (Search Console had no synced data for this page when the change was applied).",
+  PROPERTY_CHANGED: "The Search Console property the baseline came from is no longer mapped to this website, so the windows can’t be compared.",
+  NOT_VERIFIED: "The change hasn’t been verified on the live page.",
+};
+const WARNING_TEXT: Record<string, string> = {
+  BASELINE_INCOMPLETE: "Stored data didn’t cover the whole baseline window.",
+  POST_INCOMPLETE: "Stored data didn’t cover the whole post-change window.",
+  LOW_VOLUME: "Low impression volume: small numbers move a lot by chance.",
+  NO_IMPRESSIONS: "A window had no impressions, so CTR and position can’t be compared.",
+};
+
+const signed = (n: number, fmt: (x: number) => string) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.abs(n))}`;
+
+function MeasurementView({ report: m }: { report: MeasurementReport }) {
+  const rows: { label: string; b: string; p: string; d: string }[] = m.baseline && m.post
+    ? [
+        { label: "Clicks", b: fmtInt(m.baseline.clicks), p: fmtInt(m.post.clicks), d: m.difference ? signed(m.difference.clicks, fmtInt) : "—" },
+        { label: "Impressions", b: fmtInt(m.baseline.impressions), p: fmtInt(m.post.impressions), d: m.difference ? signed(m.difference.impressions, fmtInt) : "—" },
+        { label: "CTR", b: m.baseline.ctr == null ? "—" : fmtPct(m.baseline.ctr), p: m.post.ctr == null ? "—" : fmtPct(m.post.ctr), d: m.difference?.ctr == null ? "—" : `${signed(m.difference.ctr * 100, (x) => x.toFixed(1))} pts` },
+        { label: "Avg. position (lower is better)", b: fmtPos(m.baseline.position), p: fmtPos(m.post.position), d: m.difference?.position == null ? "—" : signed(m.difference.position, (x) => x.toFixed(1)) },
+      ]
+    : [];
+  return (
+    <div className="space-y-1.5 text-[12px]">
+      <p className="text-[11.5px] font-medium">Search Console before and after</p>
+      {m.status === "MEASURED" && m.baseline && m.post && (
+        <>
+          <table className="w-full text-left tabular-nums">
+            <thead className="text-[11px] text-ink3">
+              <tr>
+                <th className="font-normal" />
+                <th className="font-normal">Before · {m.baseline.window.start} – {m.baseline.window.end}</th>
+                <th className="font-normal">After · {m.post.window.start} – {m.post.window.end}</th>
+                <th className="font-normal">Difference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label}>
+                  <td className="text-ink3">{r.label}</td>
+                  <td>{r.b}</td>
+                  <td>{r.p}</td>
+                  <td>{r.d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {m.excluded && <p className="text-[11px] text-ink3">Excluded {m.excluded.start} – {m.excluded.end}: the change was rolling out and being recrawled.</p>}
+          {!m.comparable && <p className="text-[11.5px] text-coral">No comparison shown: the data doesn’t fully cover both windows.</p>}
+        </>
+      )}
+      {m.status === "PENDING" && (
+        <p className="text-ink2">
+          {PENDING_TEXT[m.reason ?? ""] ?? "Measurement pending"}
+          {m.plannedPost && ` (after-window ${m.plannedPost.start} – ${m.plannedPost.end}${m.readyOn ? `, final from about ${m.readyOn}` : ""})`}.
+        </p>
+      )}
+      {m.status === "NOT_MEASURABLE" && <p className="text-ink2">Not measurable: {NOT_MEASURABLE_TEXT[m.reason ?? ""] ?? "insufficient data."}</p>}
+      {m.status !== "MEASURED" && m.baseline && (
+        <p className="text-[11.5px] text-ink3">
+          Pre-change baseline {m.baseline.window.start} – {m.baseline.window.end}: {fmtInt(m.baseline.clicks)} clicks, {fmtInt(m.baseline.impressions)} impressions.
+        </p>
+      )}
+      {m.warnings.map((w) => <p key={w} className="text-[11.5px] text-coral">{WARNING_TEXT[w] ?? w}</p>)}
+      <p className="text-[11px] text-ink3">{m.caveat}</p>
     </div>
   );
 }

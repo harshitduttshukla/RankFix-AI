@@ -55,7 +55,8 @@ export function useSyncGsc(projectId: string) {
 export function useDisconnectGsc(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api<void>(`/api/projects/${projectId}/gsc`, { method: "DELETE" }),
+    // Keeps synced data unless deleteData is set (measurements of applied changes rely on it).
+    mutationFn: (opts: { deleteData?: boolean } = {}) => api<void>(`/api/projects/${projectId}/gsc${opts.deleteData ? "?deleteData=true" : ""}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["projects", projectId] }),
   });
 }

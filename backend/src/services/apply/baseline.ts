@@ -44,39 +44,46 @@ export async function computeBaseline(
   const windowEnd = new Date(Math.min(...candidates.map((d) => d.getTime())));
   const windowStart = addDays(windowEnd, -(windowDays - 1));
 
-  const span = await prisma.gSCSearchAnalytics.aggregate({ where: { ...scope, propertyId: property.id, query: '' }, _min: { date: true }, _max: { date: true } });
-  if (!span._min.date) return { baseline: null, limitation: 'NO_GSC_DATA' };
+  const measured = await measureWindow(scope, property.id, pageUrl, windowStart, windowEnd);
+  return measured ? { limitation: null, baseline: measured } : { baseline: null, limitation: 'NO_GSC_DATA' };
+}
 
-  const f = { start: windowStart, end: windowEnd, pageUrl, propertyId: property.id };
+/**
+ * Page totals for one property, one exact URL and one date window, from stored rows only (shared by the baseline
+ * and the post-change measurement so both are aggregated identically). null when the property has no stored data.
+ * dataComplete: stored data starts on or before the window and (when given) the property is synced through its end.
+ */
+export async function measureWindow(scope: Scope, propertyId: string, pageUrl: string, windowStart: Date, windowEnd: Date, syncedThrough?: Date | null): Promise<Baseline | null> {
+  const span = await prisma.gSCSearchAnalytics.aggregate({ where: { ...scope, propertyId, query: '' }, _min: { date: true } });
+  if (!span._min.date) return null;
+  const f = { start: windowStart, end: windowEnd, pageUrl, propertyId };
   const [totals, days, queries] = await Promise.all([
     gscRepository.totals(scope, f),
-    prisma.gSCSearchAnalytics.count({ where: { ...scope, propertyId: property.id, page: pageUrl, query: '', date: { gte: windowStart, lte: windowEnd } } }),
+    prisma.gSCSearchAnalytics.count({ where: { ...scope, propertyId, page: pageUrl, query: '', date: { gte: windowStart, lte: windowEnd } } }),
     gscRepository.topQueries(scope, f, 20),
   ]);
+  const covered = utcDay(span._min.date) <= windowStart && (syncedThrough === undefined || (syncedThrough != null && utcDay(syncedThrough) >= windowEnd));
   return {
-    limitation: null,
-    baseline: {
-      propertyId: property.id,
-      pageUrl,
-      windowStart,
-      windowEnd,
-      clicks: totals.clicks,
-      impressions: totals.impressions,
-      ctr: totals.ctr,
-      position: totals.impressions > 0 ? totals.position : null,
-      daysWithData: days,
-      dataComplete: utcDay(span._min.date) <= windowStart,
-      queries,
-    },
+    propertyId,
+    pageUrl,
+    windowStart,
+    windowEnd,
+    clicks: totals.clicks,
+    impressions: totals.impressions,
+    ctr: totals.ctr,
+    position: totals.impressions > 0 ? totals.position : null,
+    daysWithData: days,
+    dataComplete: covered,
+    queries,
   };
 }
 
 /** Insert data for the BASELINE row; (runId, kind) is unique, so writing it twice is a no-op with skipDuplicates. */
-export function baselineRow(organizationId: string, runId: string, b: Baseline): Prisma.OptimizationMeasurementCreateManyInput {
+export function baselineRow(organizationId: string, runId: string, b: Baseline, kind: 'BASELINE' | 'POST' = 'BASELINE'): Prisma.OptimizationMeasurementCreateManyInput {
   return {
     organizationId,
     runId,
-    kind: 'BASELINE',
+    kind,
     windowStart: b.windowStart,
     windowEnd: b.windowEnd,
     clicks: b.clicks,

@@ -48,8 +48,7 @@ export const proposalSelect = {
       previousVersionId: true,
       createdAt: true,
       measurements: {
-        where: { kind: 'BASELINE' },
-        select: { windowStart: true, windowEnd: true, clicks: true, impressions: true, ctr: true, position: true, daysWithData: true, dataComplete: true, capturedAt: true },
+        select: { kind: true, windowStart: true, windowEnd: true, clicks: true, impressions: true, ctr: true, position: true, daysWithData: true, dataComplete: true, propertyId: true, capturedAt: true },
       },
     },
   },

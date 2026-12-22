@@ -46,7 +46,7 @@ cd backend && npm test                    # Vitest + Supertest against the real 
 - [x] Phase 6: Human approval (recommendation review, page-version-bound proposals, stale detection, internal-corpus originality check, audit): [docs](docs/PHASE6_REVIEW.md), [originality](docs/ORIGINALITY.md)
 - [x] Phase 7a: Apply-and-verify. The customer applies an approved change on their own site and clicks "I've applied this"; RankFix AI recrawls that one page, compares the field deterministically, and stores a pre-change Search Console baseline. **RankFix AI never writes to the website.**
 - [ ] Phase 7b: Automated publishing (Site Update API / CMS integrations): not available
-- [ ] Phase 8: Measurement
+- [x] Phase 8: Measurement. Post-change Search Console metrics vs the stored baseline for verified changes, from stored data only (observational, never causal). Remapping a property keeps old data separate; disconnecting keeps synced data unless deletion is requested.
 - [ ] Phase 9: Hardening and E2E
 
 ## Reverse proxy and client IPs

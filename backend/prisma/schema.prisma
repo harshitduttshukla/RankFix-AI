@@ -360,6 +360,8 @@ model GSCConnection {
   refreshTokenEnc String // AES-256-GCM (iv:tag:ciphertext)
   scope           String // must equal webmasters.readonly
   revokedAt       DateTime?
+  // Set by a user disconnect (Phase 8): the token is revoked and erased, synced data and properties are kept.
+  disconnectedAt  DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -382,7 +384,10 @@ model GSCProperty {
   organizationId  String
   projectId       String
   connectionId    String
-  websiteId       String     @unique
+  // null once detached: remapping a website to another property keeps the old row and its analytics as history
+  // (they are never mixed with the new property's data), and a new row is created for the new mapping.
+  websiteId       String?    @unique
+  detachedAt      DateTime?
   siteUrl         String // "sc-domain:example.com" or "https://example.com/"
   permissionLevel String
   lastSyncedAt    DateTime?
@@ -392,7 +397,7 @@ model GSCProperty {
   createdAt       DateTime   @default(now())
 
   connection GSCConnection        @relation(fields: [connectionId], references: [id], onDelete: Cascade)
-  website    Website              @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  website    Website?             @relation(fields: [websiteId], references: [id], onDelete: Cascade)
   analytics  GSCSearchAnalytics[]
 
   @@index([organizationId, projectId])
