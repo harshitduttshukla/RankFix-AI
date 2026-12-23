@@ -4,6 +4,7 @@ import { Blog } from "@/components/landing/blog";
 import { Examples } from "@/components/landing/examples";
 import { Faq } from "@/components/landing/faq";
 import { FinalCta } from "@/components/landing/final-cta";
+import { FreeCheck } from "@/components/landing/free-check";
 import { Footer } from "@/components/landing/footer";
 import { Header } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
@@ -39,6 +40,8 @@ const jsonLd = {
   description: SITE.description,
   ...(SITE_URL ? { url: SITE_URL } : {}),
   featureList: [
+    "Free one-page SEO check with 297 checks in 16 categories, no sign-up",
+    "Lighthouse-style speed scores and Core Web Vitals",
     "Technical SEO site audit with 70 checks",
     "Google Search Console opportunity detection",
     "AI-drafted titles, meta descriptions and sections",
@@ -62,6 +65,7 @@ export default function Home() {
       <main id="main">
         <Hero />
         <WorksWith />
+        <FreeCheck />
         <Value />
         <TimelineSection />
         <Product />

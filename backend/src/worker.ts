@@ -9,14 +9,16 @@ import { failInterruptedAIAnalyses, startAIAnalysisWorker } from './workers/ai-a
 import { resumeInterruptedVerifications, startApplyVerifyWorker } from './workers/apply-verify.worker.js';
 import { startMeasurementWorker } from './workers/measurement.worker.js';
 import { recoverSiteAudits, startSiteAuditWorker } from './workers/site-audit.worker.js';
+import { recoverFreeAudits, startFreeAuditWorker } from './workers/free-audit.worker.js';
 
 await failInterruptedCrawls();
 await failInterruptedDetections();
 await failInterruptedAIAnalyses();
 await resumeInterruptedVerifications();
 await recoverSiteAudits();
-const workers = [startGscWorker(), startCrawlWorker(), startOpportunityWorker(), startAIAnalysisWorker(), startApplyVerifyWorker(), startMeasurementWorker(), startSiteAuditWorker()];
-logger.info('Workers started: gsc-sync, website-crawl, opportunity-detect, ai-analysis, apply-verify, measurement, site-audit');
+await recoverFreeAudits();
+const workers = [startGscWorker(), startCrawlWorker(), startOpportunityWorker(), startAIAnalysisWorker(), startApplyVerifyWorker(), startMeasurementWorker(), startSiteAuditWorker(), startFreeAuditWorker()];
+logger.info('Workers started: gsc-sync, website-crawl, opportunity-detect, ai-analysis, apply-verify, measurement, site-audit, free-audit');
 if (!isAiConfigured()) logger.warn('AI analysis is not configured (provider key / AI_MODEL); analysis jobs will fail');
 
 async function shutdown(signal: string) {

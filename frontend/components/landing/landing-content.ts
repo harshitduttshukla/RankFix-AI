@@ -12,6 +12,7 @@ export const SITE = {
 };
 
 export const NAV = [
+  { href: "#free-check", label: "Free check" },
   { href: "#audit", label: "Audit" },
   { href: "#opportunities", label: "Opportunities" },
   { href: "#approvals", label: "Approvals" },
@@ -25,6 +26,7 @@ export const HERO = {
   sub: SITE.description,
   cta: { label: "Try RankFix", href: "/register" },
   secondary: { label: "See how it works", href: "#timeline" },
+  formLabel: "Check any page free, no sign-up",
   artLabel:
     "Illustration: many search-query lines flowing from the left into a single web page on the right, which is being ranked.",
 };
@@ -39,6 +41,47 @@ export const WORKS_WITH = {
   ],
   footnote: "RankFix reads your site like a search engine does. It never needs access to your CMS.",
 } as const;
+
+/**
+ * The free one-page check (no account). Check counts per category come from the audit engine
+ * (backend/src/services/free-audit): update them here if rules are added.
+ */
+export const FREE_AUDIT = {
+  id: "free-check",
+  eyebrow: "Free SEO check",
+  title: "297 checks on one page. Free, in about 15 seconds.",
+  body: "Paste any URL. RankFix loads it in a real phone browser, runs every check, and gives you a score out of 100 with a plain fix for each problem. No account, no email.",
+  placeholder: "yourwebsite.com",
+  button: "Check free",
+  note: "297 checks · 16 categories · no email needed",
+  gets: [
+    { title: "Score and grade", body: "0 to 100 and A to F, weighted by what affects rankings most." },
+    { title: "Every problem explained", body: "What failed, where on the page, and how to fix it." },
+    { title: "Speed and Core Web Vitals", body: "Lighthouse-style scores with LCP, CLS, FCP and TTFB." },
+    { title: "Phone screenshot and PDF", body: "See the page as Google's mobile crawler does. Save the report as a PDF." },
+  ],
+  ledgerLabel: "What the check covers",
+  ledgerHead: ["Category", "Checks", "Weight"],
+  categories: [
+    { name: "Core SEO", checks: 35, weight: 15, sample: "title, description, H1, canonical, indexability" },
+    { name: "Content", checks: 27, weight: 12, sample: "word count, readability, title length in pixels" },
+    { name: "Performance", checks: 29, weight: 12, sample: "LCP, CLS, render-blocking files, page weight" },
+    { name: "Links", checks: 20, weight: 8, sample: "broken links, anchor text, nofollow" },
+    { name: "Images", checks: 14, weight: 8, sample: "alt text, size, modern formats, lazy loading" },
+    { name: "Security", checks: 25, weight: 8, sample: "HTTPS, SSL expiry, HSTS, mixed content" },
+    { name: "Accessibility", checks: 35, weight: 6, sample: "labels, landmarks, focus, zoom" },
+    { name: "Structured data", checks: 17, weight: 6, sample: "JSON-LD validity and required fields" },
+    { name: "Social tags", checks: 8, weight: 5, sample: "Open Graph, Twitter cards" },
+    { name: "Trust (E-E-A-T)", checks: 16, weight: 5, sample: "author, about, contact, privacy" },
+    { name: "URL structure", checks: 14, weight: 4, sample: "length, words, parameters" },
+    { name: "Mobile", checks: 8, weight: 3, sample: "font size, horizontal scroll, tap targets" },
+    { name: "HTML & rendering", checks: 20, weight: 2, sample: "doctype, charset, JavaScript-only content" },
+    { name: "Redirects", checks: 11, weight: 2, sample: "chains, http to https, www" },
+    { name: "AI search readiness", checks: 7, weight: 2, sample: "llms.txt, AI crawler access, page structure" },
+    { name: "Languages", checks: 11, weight: 2, sample: "lang attribute, hreflang" },
+  ],
+  upsell: { lead: "Need every page, not just one?", label: "Audit your whole site", href: "/register" },
+};
 
 export const VALUE = {
   title: "You keep your site. We find what to fix.",
@@ -191,6 +234,10 @@ export const FAQ = {
   title: "Questions",
   items: [
     {
+      q: "Is the free SEO check really free?",
+      a: "Yes. Paste a URL and you get the full report for that page: score, every failed check with its fix, speed scores and a screenshot. No account or email. An account adds whole-site audits, saved history and Search Console opportunities.",
+    },
+    {
       q: "Do I need Google Search Console?",
       a: "For opportunities, yes. RankFix reads clicks, impressions and positions with read-only access. The site audit works without it.",
     },
@@ -222,7 +269,7 @@ export const FINAL_CTA = {
 export const FOOTER = {
   tagline: "Search Console evidence, AI drafts, human approval.",
   groups: [
-    { title: "Product", links: [{ label: "Audit", href: "#audit" }, { label: "Opportunities", href: "#opportunities" }, { label: "Approvals", href: "#approvals" }, { label: "Pricing", href: "#pricing" }] },
+    { title: "Product", links: [{ label: "Free SEO check", href: "#free-check" }, { label: "Audit", href: "#audit" }, { label: "Opportunities", href: "#opportunities" }, { label: "Approvals", href: "#approvals" }, { label: "Pricing", href: "#pricing" }] },
     { title: "Account", links: [{ label: "Sign in", href: "/login" }, { label: "Create account", href: "/register" }] },
     { title: "Resources", links: [{ label: "Docs", href: SITE.docsUrl, external: true }, { label: "FAQ", href: "#faq" }] },
   ],

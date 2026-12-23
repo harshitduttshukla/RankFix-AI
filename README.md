@@ -110,6 +110,19 @@ On that site the URL lists matched exactly for title too short (33/33) and 4XX (
 
 The UI, CSV export, score, comparison with the previous audit and ignore list all pick up the new check without further changes.
 
+## Free SEO check (public, no account)
+
+The landing page has a URL field that runs a one-page audit for anyone, without signing up. The report opens at `/free-audit/<id>`.
+
+- **What it does:** 297 checks in 16 weighted categories (`backend/src/services/free-audit/`). The page is fetched directly and also loaded in Chromium at a 393×852 phone viewport with no throttling. That run gives LCP, CLS, FCP and TBT plus a screenshot.
+- **Scores:** pass is 100, warning 50, fail 0, and checks that can't be measured are left out. A category score is the rule-weighted average; the overall score is the category-weighted average.
+- **Caps:** noindex, robots.txt-blocked or error pages cap at 20, an empty page at 30, a thin page at 49 and a missing title at 69.
+- **Where to tune it:** category weights are in `score.ts`; each rule's weight and thresholds are in `rules/*.ts`.
+- **Lighthouse scores:** with `PAGESPEED_API_KEY` set they come from Google PageSpeed Insights (mobile). Without it they are estimated, and the report says so.
+- **API:** `POST /api/public/free-audits {url}` → `{id, reused}`, `GET /api/public/free-audits/:id`, `GET /api/public/free-audits/:id/screenshot.jpg`. Jobs run on the `free-audit` queue in the worker.
+- **Limits:** `FREE_AUDIT_PER_IP_HOUR` (10), `FREE_AUDIT_MAX_QUEUE` (100) and a 6-per-minute burst limit. The same URL within `FREE_AUDIT_CACHE_MINUTES` (10) returns the existing report. Private and loopback addresses are refused.
+- **Try it from the command line:** the engine can run without the API. See `backend/test/free-audit.test.ts` for the pattern: `collectPage(url, {renderer})` then `buildReport(data)`.
+
 ## Reverse proxy and client IPs
 
 Rate limits (global, login/register, and per-project AI) key on `req.ip`. `req.ip` comes from `X-Forwarded-For` **only** when the request arrives from a peer listed in `TRUST_PROXY`:

@@ -1132,3 +1132,35 @@ model SiteAuditSpeed {
 
   @@index([auditId, device])
 }
+
+// ───────────────────────── Free one-page audit (public, no account) ─────────────────────────
+// Not tenant data: anyone can run one from the landing page. The requester is kept only as a salted IP hash
+// (rate limits); the report is readable by anyone holding its unguessable id.
+
+enum FreeAuditStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model FreeAudit {
+  id            String          @id @default(cuid())
+  url           String
+  normalizedUrl String
+  ipHash        String
+  status        FreeAuditStatus @default(QUEUED)
+  score         Int?
+  grade         String?
+  report        Json?
+  screenshot    Bytes?
+  errorCode     String?
+  error         String?
+  createdAt     DateTime        @default(now())
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  @@index([normalizedUrl, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([status, createdAt])
+}

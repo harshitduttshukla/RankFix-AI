@@ -1,7 +1,8 @@
 import { QueryFlowArt } from "./art";
 import { HERO } from "./landing-content";
 import { MotionFrame } from "./motion-frame";
-import { Container, Eyebrow, Lead, PrimaryLink } from "./primitives";
+import { FreeAuditForm } from "./free-audit-form";
+import { ArrowLink, Container, Eyebrow, Lead } from "./primitives";
 
 export function Hero() {
   return (
@@ -17,8 +18,12 @@ export function Hero() {
             </em>
           </h1>
           <Lead className="mt-7 max-w-[29em]">{HERO.sub}</Lead>
-          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <PrimaryLink href={HERO.cta.href}>{HERO.cta.label}</PrimaryLink>
+          <div className="mt-10 max-w-[34rem]">
+            <p className="mb-3 text-[14.5px] font-[540] tracking-[-0.015em] text-lp-ink">{HERO.formLabel}</p>
+            <FreeAuditForm size="lg" />
+          </div>
+          <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <ArrowLink href={HERO.cta.href}>{HERO.cta.label}</ArrowLink>
             <a href={HERO.secondary.href} className="group inline-flex items-center gap-1.5 text-[15.5px] font-[500] tracking-[-0.015em] text-lp-ink2 no-underline transition-colors hover:text-lp-ink">
               {HERO.secondary.label}
               <span aria-hidden="true" className="inline-block transition-transform duration-200 group-hover:translate-y-0.5">↓</span>

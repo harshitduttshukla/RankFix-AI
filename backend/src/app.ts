@@ -13,6 +13,7 @@ import { authRoutes } from './routes/auth.routes.js';
 import { gscOAuthRoutes, projectGscRoutes } from './routes/gsc.routes.js';
 import { optimizationRoutes } from './routes/optimization.routes.js';
 import { projectRoutes } from './routes/projects.routes.js';
+import { publicRoutes } from './routes/public.routes.js';
 import { websiteRoutes } from './routes/websites.routes.js';
 import { logger as appLogger } from './utils/logger.js';
 
@@ -50,6 +51,7 @@ export function createApp(opts: AppOptions = {}) {
   app.use('/api/projects', projectRoutes);
   app.use('/api/gsc', gscOAuthRoutes);
   app.use('/api/websites', websiteRoutes);
+  app.use('/api/public', publicRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

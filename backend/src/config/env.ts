@@ -81,6 +81,10 @@ const EnvSchema = z.object({
   AUDIT_RENDER_JS: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   AUDIT_SPEED_MAX_SAMPLE: z.coerce.number().int().min(0).max(100).default(100),
   // Optional: Google PageSpeed Insights for the homepage + 10 slowest pages. Skipped when unset.
+  // Free one-page audit on the landing page (no account). Per-IP hourly limit and a cap on queued audits.
+  FREE_AUDIT_PER_IP_HOUR: z.coerce.number().int().min(1).max(1000).default(10),
+  FREE_AUDIT_MAX_QUEUE: z.coerce.number().int().min(1).max(10_000).default(100),
+  FREE_AUDIT_CACHE_MINUTES: z.coerce.number().int().min(0).max(1440).default(10),
   PAGESPEED_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(10).optional()),
   // Opportunity engine thresholds (see services/optimization/opportunity.config.ts for meaning)
   OPPORTUNITY_WINDOW_DAYS: z.coerce.number().int().min(7).max(90).default(28),
