@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* App theme, matched to the landing page: monochrome ink on cool-grey paper. Colour only carries status:
-   teal = good / system working, coral = needs a human, amber = warning, rest = idle.
+/* App theme (RankFix AI palette): black / white base, one emerald brand colour for actions and the active nav item,
+   and four semantic SEO colours: red = critical, amber = warning, blue = recommendation / in progress, green = passed.
+   Status pills are always tinted (12% / 32% alpha in dark, -50 / -200 shades in light), never solid fills.
    Every colour is a variable with a light value (:root) and a dark value (.dark, set by next-themes). */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -13,24 +14,31 @@
   --color-card: var(--card);
   --color-rail: var(--rail);
   --color-hover: var(--hover);
-  --color-active: var(--active);
   --color-ink: var(--ink);
   --color-ink2: var(--ink2);
   --color-ink3: var(--ink3);
+  --color-faint: var(--faint);
   --color-line: var(--line);
   --color-line2: var(--line2);
+  --color-track: var(--track);
 
-  --color-coral: var(--coral);
-  --color-coral-bg: var(--coral-bg);
-  --color-coral-br: var(--coral-br);
-  --color-teal: var(--teal);
-  --color-teal-dark: var(--teal-dark);
-  --color-teal-bg: var(--teal-bg);
-  --color-teal-br: var(--teal-br);
-  --color-on-teal: var(--on-teal);
+  --color-brand: var(--brand);
+  --color-brand-btn: var(--brand-btn);
+  --color-on-brand: var(--on-brand);
+  --color-brand-tint: var(--brand-tint);
+
+  --color-red: var(--red);
+  --color-red-bg: var(--red-bg);
+  --color-red-br: var(--red-br);
   --color-amber: var(--amber);
   --color-amber-bg: var(--amber-bg);
   --color-amber-br: var(--amber-br);
+  --color-blue: var(--blue);
+  --color-blue-bg: var(--blue-bg);
+  --color-blue-br: var(--blue-br);
+  --color-green: var(--green);
+  --color-green-bg: var(--green-bg);
+  --color-green-br: var(--green-br);
   --color-rest: var(--rest);
   --color-rest-bg: var(--rest-bg);
   --color-rest-br: var(--rest-br);
@@ -39,62 +47,78 @@
 
 :root {
   color-scheme: light;
-  /* Neutrals shared with the landing page (cool grey, hue 270). */
-  --paper: oklch(0.972 0.002 270);
-  --card: oklch(0.997 0.001 270);
-  --rail: oklch(0.985 0.002 270);
-  --hover: oklch(0.955 0.002 270);
-  --active: oklch(0.935 0.003 270);
-  --ink: oklch(0.17 0.003 270);
-  --ink2: oklch(0.38 0.004 270);
-  --ink3: oklch(0.5 0.004 270);
-  --line: oklch(0.885 0.003 270);
-  --line2: oklch(0.93 0.002 270);
-  /* Status only (actions are monochrome): good = the landing page's one accent, bad = its warm red. */
-  --coral: oklch(0.55 0.15 30);
-  --coral-bg: oklch(0.96 0.025 30);
-  --coral-br: oklch(0.88 0.055 30);
-  --teal: oklch(0.5 0.1 180);
-  --teal-dark: oklch(0.43 0.09 180);
-  --teal-bg: oklch(0.96 0.025 180);
-  --teal-br: oklch(0.87 0.05 180);
-  --on-teal: oklch(0.997 0.001 270);
-  --amber: oklch(0.52 0.11 75);
-  --amber-bg: oklch(0.965 0.035 85);
-  --amber-br: oklch(0.88 0.07 85);
-  --rest: oklch(0.5 0.004 270);
-  --rest-bg: oklch(0.955 0.002 270);
-  --rest-br: oklch(0.89 0.003 270);
-  --scrim: oklch(0 0 0 / 0.25);
+  --paper: #ffffff;
+  --card: #ffffff;
+  --rail: #fafafa;
+  --hover: #f4f4f5;
+  --ink: #0a0a0a;
+  --ink2: #3f3f46; /* secondary body text, between text and muted */
+  --ink3: #52525b; /* muted: labels, meta, table heads */
+  --faint: #a1a1aa; /* decorative only: row numbers, nav group labels */
+  --line: #e4e4e7;
+  --line2: #efeff1;
+  --track: #e4e4e7;
+
+  --brand: #059669;
+  --brand-btn: #047857;
+  --on-brand: #ffffff;
+  --brand-tint: #ecfdf5;
+
+  --red: #b91c1c;
+  --red-bg: #fef2f2;
+  --red-br: #fecaca;
+  --amber: #b45309;
+  --amber-bg: #fffbeb;
+  --amber-br: #fde68a;
+  --ring-amber: #d97706;
+  --blue: #1d4ed8;
+  --blue-bg: #eff6ff;
+  --blue-br: #bfdbfe;
+  --green: #047857;
+  --green-bg: #ecfdf5;
+  --green-br: #a7f3d0;
+  --rest: #52525b;
+  --rest-bg: #f4f4f5;
+  --rest-br: #e4e4e7;
+  --scrim: rgb(0 0 0 / 0.25);
 }
 
 .dark {
   color-scheme: dark;
-  --paper: oklch(0.13 0.002 270);
-  --card: oklch(0.165 0.002 270);
-  --rail: oklch(0.145 0.002 270);
-  --hover: oklch(0.2 0.003 270);
-  --active: oklch(0.235 0.003 270);
-  --ink: oklch(0.97 0.001 270);
-  --ink2: oklch(0.84 0.003 270);
-  --ink3: oklch(0.7 0.004 270);
-  --line: oklch(0.28 0.003 270);
-  --line2: oklch(0.22 0.003 270);
-  --coral: oklch(0.72 0.12 30);
-  --coral-bg: oklch(0.24 0.04 30);
-  --coral-br: oklch(0.37 0.07 30);
-  --teal: oklch(0.76 0.11 180);
-  --teal-dark: oklch(0.82 0.1 180);
-  --teal-bg: oklch(0.24 0.035 180);
-  --teal-br: oklch(0.36 0.06 180);
-  --on-teal: oklch(0.13 0.002 270);
-  --amber: oklch(0.8 0.12 80);
-  --amber-bg: oklch(0.25 0.04 80);
-  --amber-br: oklch(0.39 0.07 80);
-  --rest: oklch(0.7 0.004 270);
-  --rest-bg: oklch(0.21 0.003 270);
-  --rest-br: oklch(0.31 0.003 270);
-  --scrim: oklch(0 0 0 / 0.6);
+  --paper: #0a0a0a;
+  --card: #111113;
+  --rail: #0a0a0a;
+  --hover: #18181b;
+  --ink: #fafafa;
+  --ink2: #d4d4d8;
+  --ink3: #a1a1aa;
+  --faint: #71717a;
+  --line: #232326;
+  --line2: #1c1c1f;
+  --track: #232326;
+
+  --brand: #34d399;
+  --brand-btn: #34d399;
+  --on-brand: #052e1f;
+  --brand-tint: rgb(52 211 153 / 0.1);
+
+  --red: #f87171;
+  --red-bg: rgb(248 113 113 / 0.12);
+  --red-br: rgb(248 113 113 / 0.32);
+  --amber: #fbbf24;
+  --amber-bg: rgb(251 191 36 / 0.12);
+  --amber-br: rgb(251 191 36 / 0.32);
+  --ring-amber: #fbbf24;
+  --blue: #60a5fa;
+  --blue-bg: rgb(96 165 250 / 0.12);
+  --blue-br: rgb(96 165 250 / 0.32);
+  --green: #34d399;
+  --green-bg: rgb(52 211 153 / 0.12);
+  --green-br: rgb(52 211 153 / 0.32);
+  --rest: #a1a1aa;
+  --rest-bg: #18181b;
+  --rest-br: #2e2e32;
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 /* Theme switch: next-themes swaps the class; the toggle wipes the new theme in with a view transition. */
@@ -148,7 +172,9 @@
   }
 }
 
-/* ───────── RankFix AI marketing site (landing page). Monochrome; dark and light values below. ───────── */
+/* ───────── RankFix AI marketing site (landing page, free-check report). Same palette as the app: the lp-* names
+   point at the app variables above, so a colour changes in one place. Emerald is for calls to action and key
+   highlights only; red / amber / green carry status. ───────── */
 @theme inline {
   --font-lp-sans: var(--font-geist), system-ui, sans-serif;
   --font-lp-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -161,42 +187,31 @@
   --color-lp-ink3: var(--lp-ink3);
   --color-lp-line: var(--lp-line);
   --color-lp-line2: var(--lp-line2);
-  /* The one accent: live / good states only. */
+  --color-lp-track: var(--lp-track);
   --color-lp-good: var(--lp-good);
   --color-lp-bad: var(--lp-bad);
   --shadow-lp-window: var(--lp-window-shadow);
 }
 
+/* Declared on :root, where next-themes also puts .dark, so each var() resolves to the active theme's value. */
 :root {
-  --lp-bg: oklch(0.985 0.002 270);
-  --lp-back: oklch(0.968 0.002 270);
-  --lp-panel: oklch(0.995 0.001 270);
-  --lp-raised: oklch(0.945 0.003 270);
-  --lp-ink: oklch(0.16 0.003 270);
-  --lp-ink2: oklch(0.36 0.004 270);
-  --lp-ink3: oklch(0.48 0.004 270);
-  --lp-line: oklch(0 0 0 / 0.1);
-  --lp-line2: oklch(0 0 0 / 0.06);
-  --lp-track: oklch(0 0 0 / 0.15);
-  --lp-good: oklch(0.5 0.1 180);
-  --lp-bad: oklch(0.55 0.15 30);
-  --lp-window-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04), 0 30px 80px -30px oklch(0 0 0 / 0.22);
+  --lp-bg: var(--paper);
+  --lp-back: var(--rail);
+  --lp-panel: var(--card);
+  --lp-raised: var(--hover);
+  --lp-ink: var(--ink);
+  --lp-ink2: var(--ink2);
+  --lp-ink3: var(--ink3);
+  --lp-line: var(--line);
+  --lp-line2: var(--line2);
+  --lp-track: var(--track);
+  --lp-good: var(--green);
+  --lp-bad: var(--red);
+  --lp-window-shadow: 0 0 0 1px var(--line), 0 1px 2px oklch(0 0 0 / 0.04), 0 30px 80px -30px oklch(0 0 0 / 0.18);
 }
 
 .dark {
-  --lp-bg: oklch(0.13 0.002 270);
-  --lp-back: oklch(0.163 0.002 270);
-  --lp-panel: oklch(0.185 0.002 270);
-  --lp-raised: oklch(0.225 0.003 270);
-  --lp-ink: oklch(0.972 0.001 270);
-  --lp-ink2: oklch(0.86 0.003 270);
-  --lp-ink3: oklch(0.73 0.004 270);
-  --lp-line: oklch(1 0 0 / 0.13);
-  --lp-line2: oklch(1 0 0 / 0.07);
-  --lp-track: oklch(1 0 0 / 0.15);
-  --lp-good: oklch(0.76 0.11 180);
-  --lp-bad: oklch(0.72 0.12 30);
-  --lp-window-shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 0 0 1px oklch(1 0 0 / 0.1), 0 30px 80px -30px oklch(0 0 0 / 0.9);
+  --lp-window-shadow: inset 0 1px 0 oklch(1 0 0 / 0.04), 0 0 0 1px var(--line), 0 30px 80px -30px oklch(0 0 0 / 0.9);
 }
 
 html:has(.lp-root) {
@@ -418,5 +433,11 @@ html:has(.lp-root) {
 @media print {
   @page { margin: 14mm; }
   html:has(.lp-root) { background: white; }
-  .lp-root { --lp-bg: white; --lp-panel: white; --lp-raised: oklch(0.96 0 0); --lp-ink: black; --lp-ink2: oklch(0.3 0 0); --lp-ink3: oklch(0.45 0 0); --lp-line: oklch(0 0 0 / 0.14); --lp-good: oklch(0.45 0.1 180); --lp-bad: oklch(0.5 0.16 30); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .lp-root {
+    --lp-bg: white; --lp-panel: white; --lp-raised: #f4f4f5; --lp-ink: black; --lp-ink2: #3f3f46; --lp-ink3: #52525b; --lp-line: #e4e4e7; --lp-track: #e4e4e7;
+    --lp-good: #047857; --lp-bad: #b91c1c; --brand: #059669; --brand-btn: #047857; --on-brand: #fff; --brand-tint: #ecfdf5; --track: #e4e4e7;
+    --red: #b91c1c; --red-bg: #fef2f2; --red-br: #fecaca; --amber: #b45309; --amber-bg: #fffbeb; --amber-br: #fde68a; --ring-amber: #d97706;
+    --blue: #1d4ed8; --blue-bg: #eff6ff; --blue-br: #bfdbfe; --green: #047857; --green-bg: #ecfdf5; --green-br: #a7f3d0;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
 }

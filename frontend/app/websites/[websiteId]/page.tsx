@@ -89,8 +89,8 @@ function CrawlPanel({ websiteId, latest, canCrawl }: { websiteId: string; latest
               </span>
             </div>
             {active && (
-              <div className="h-1.5 overflow-hidden rounded-full bg-rest-bg" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-ink transition-all" style={{ width: `${pct}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-brand transition-all" style={{ width: `${pct}%` }} />
               </div>
             )}
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -102,7 +102,7 @@ function CrawlPanel({ websiteId, latest, canCrawl }: { websiteId: string; latest
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg border border-line px-[13px] py-[11px]">
                   <dt className="text-[11.5px] text-ink3">{label}</dt>
-                  <dd className={`font-mono text-[23px] tracking-[-0.02em] ${label === "Failed" && Number(value) > 0 ? "text-coral" : ""}`}>{fmtInt(Number(value))}</dd>
+                  <dd className={`font-mono text-[23px] tracking-[-0.02em] ${label === "Failed" && Number(value) > 0 ? "text-red" : ""}`}>{fmtInt(Number(value))}</dd>
                 </div>
               ))}
             </dl>
@@ -110,7 +110,7 @@ function CrawlPanel({ websiteId, latest, canCrawl }: { websiteId: string; latest
               <span className="font-mono">{c.pagesCreated}</span> new · <span className="font-mono">{c.pagesUpdated}</span> changed ·{" "}
               <span className="font-mono">{c.pagesUnchanged}</span> unchanged · <span className="font-mono">{c.renderedPages}</span> needed JavaScript rendering
             </p>
-            {c.error && <Banner tone={c.status === "FAILED" ? "coral" : "rest"}>{c.error}</Banner>}
+            {c.error && <Banner tone={c.status === "FAILED" ? "red" : "rest"}>{c.error}</Banner>}
             {detail.data && (detail.data.failures.length > 0 || detail.data.skipped.length > 0) && (
               <div>
                 <button className="cursor-pointer text-[12.5px] text-ink underline decoration-line underline-offset-2 hover:decoration-ink" onClick={() => setShowIssues((v) => !v)}>
@@ -130,7 +130,7 @@ function CrawlPanel({ websiteId, latest, canCrawl }: { websiteId: string; latest
                         {[...detail.data.failures, ...detail.data.skipped].map((r) => (
                           <tr key={`${r.outcome}-${r.url}`}>
                             <td className="max-w-xs truncate px-[11px] py-1.5 font-mono" title={r.url}>{pathOf(r.url)}</td>
-                            <td className={`px-[11px] py-1.5 ${r.outcome === "FAILED" ? "text-coral" : "text-ink2"}`}>{r.outcome.toLowerCase()}</td>
+                            <td className={`px-[11px] py-1.5 ${r.outcome === "FAILED" ? "text-red" : "text-ink2"}`}>{r.outcome.toLowerCase()}</td>
                             <td className="px-[11px] py-1.5 text-ink2">
                               <span className="font-mono">{r.errorCode}</span> {r.errorMessage && r.errorMessage !== r.errorCode ? `· ${r.errorMessage}` : ""}
                             </td>

@@ -2,9 +2,9 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 import { ApiError } from "@/lib/api";
 
 const BUTTON = {
-  primary: "border-ink bg-ink text-card hover:opacity-85",
+  primary: "border-transparent bg-brand-btn font-medium text-on-brand hover:brightness-110",
   secondary: "border-line bg-card text-ink hover:bg-hover",
-  danger: "border-coral-br bg-card text-coral hover:bg-coral-bg",
+  danger: "border-red-br bg-card text-red hover:bg-red-bg",
 };
 
 export function Button({
@@ -25,13 +25,16 @@ export function Field({ label, hint, ...props }: InputHTMLAttributes<HTMLInputEl
     <label className="block space-y-1">
       <span className="text-[12.5px] font-medium text-ink2">{label}</span>
       <input
-        className="w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink3 focus:border-ink focus:ring-1 focus:ring-ink"
+        className="w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink3 focus:border-brand focus:ring-[3px] focus:ring-brand-tint"
         {...props}
       />
       {hint && <span className="block text-[11.5px] text-ink3">{hint}</span>}
     </label>
   );
 }
+
+/** In-app action links ("View details", "View all →"): brand colour, underline on hover. */
+export const brandLink = "font-medium text-brand no-underline hover:underline hover:decoration-brand";
 
 export const selectClass = "rounded-[5px] border border-line bg-card px-2 py-1.5 text-[13px] text-ink";
 
@@ -50,8 +53,10 @@ export function Card({ title, action, children }: { title?: string; action?: Rea
 }
 
 const TONE = {
-  teal: "bg-teal-bg text-teal border-teal-br",
-  coral: "bg-coral-bg text-coral border-coral-br",
+  green: "bg-green-bg text-green border-green-br",
+  red: "bg-red-bg text-red border-red-br",
+  amber: "bg-amber-bg text-amber border-amber-br",
+  blue: "bg-blue-bg text-blue border-blue-br",
   rest: "bg-rest-bg text-rest border-rest-br",
 };
 export type Tone = keyof typeof TONE;
@@ -71,7 +76,7 @@ export function Banner({ tone, children }: { tone: Tone; children: ReactNode }) 
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
   const message = error instanceof ApiError ? fieldMessage(error) : "Something went wrong";
-  return <Banner tone="coral">{message}</Banner>;
+  return <Banner tone="red">{message}</Banner>;
 }
 
 function fieldMessage(err: ApiError) {

@@ -38,11 +38,11 @@ const REJECT_LABEL: Record<RejectionReason, string> = {
   OTHER: "Other",
 };
 
-const REVIEW_TONE: Record<RecommendationReview["status"], Tone> = { PENDING: "coral", EDITED: "coral", APPROVED: "teal", REJECTED: "rest" };
-const PROPOSAL_TONE: Record<Proposal["status"], Tone> = { AWAITING_APPROVAL: "coral", APPROVED: "teal", REJECTED: "rest", APPLIED: "teal", SUPERSEDED: "rest", FAILED: "coral" };
+const REVIEW_TONE: Record<RecommendationReview["status"], Tone> = { PENDING: "red", EDITED: "red", APPROVED: "green", REJECTED: "rest" };
+const PROPOSAL_TONE: Record<Proposal["status"], Tone> = { AWAITING_APPROVAL: "red", APPROVED: "green", REJECTED: "rest", APPLIED: "green", SUPERSEDED: "rest", FAILED: "red" };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const textareaClass =
-  "w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-ink focus:ring-1 focus:ring-ink";
+  "w-full rounded-[5px] border border-line bg-card px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-brand focus:ring-[3px] focus:ring-brand-tint";
 
 // ───────────────────────── Analysis ─────────────────────────
 
@@ -57,12 +57,12 @@ function StateBanner({ review, canEdit, actions }: { review: ReviewPayload; canE
     );
   const message: Record<AnalysisState, [Tone, ReactNode]> = {
     NO_ANALYSIS: ["rest", "AI analysis has not been run yet."],
-    QUEUED: ["teal", "Analyzing this opportunity… (queued)"],
-    RUNNING: ["teal", "Analyzing this opportunity…"],
+    QUEUED: ["blue", "Analyzing this opportunity… (queued)"],
+    RUNNING: ["blue", "Analyzing this opportunity…"],
     COMPLETED: ["rest", <>AI analysis completed {fmtDateTime(review.analysis?.createdAt ?? null)} · page version v{review.analysis?.pageVersionNo ?? "—"}</>],
-    FAILED: ["coral", <>AI analysis failed{review.latestRun?.errorCode ? ` (${review.latestRun.errorCode.toLowerCase().replace(/_/g, " ")})` : ""}.</>],
+    FAILED: ["red", <>AI analysis failed{review.latestRun?.errorCode ? ` (${review.latestRun.errorCode.toLowerCase().replace(/_/g, " ")})` : ""}.</>],
     STALE: [
-      "coral",
+      "red",
       review.analysis?.staleReason === "EVIDENCE_CHANGED"
         ? "The Search Console evidence changed significantly since this analysis. Re-analysis is required before approving."
         : "This analysis was generated from an older version of this page. Re-analysis is required before approving.",
@@ -91,7 +91,7 @@ function AnalysisBody({ a }: { a: Analysis }) {
     <div className="space-y-5">
       <p className="text-[13.4px] leading-relaxed">{a.summary}</p>
       {!a.evidenceSufficient && (
-        <Banner tone="coral">
+        <Banner tone="red">
           <span>
             The AI reported that the evidence is insufficient: {a.insufficientEvidenceNotes.join(" ")}
           </span>
@@ -277,7 +277,7 @@ function BodyComparison({ rec }: { rec: RecommendationReview }) {
   const m = c.metrics;
   return (
     <div className="space-y-2">
-      <p className="rounded border border-coral-br bg-coral-bg px-2 py-1.5 text-[12px]">
+      <p className="rounded border border-red-br bg-red-bg px-2 py-1.5 text-[12px]">
         Rewrites the body text of the section <span className="font-medium">“{c.heading ?? "Introduction"}”</span> <span className="font-mono text-ink3">({c.sectionKey})</span> only. Its heading and every other section stay as they are.
       </p>
       <div className="grid gap-2 md:grid-cols-2">
@@ -290,7 +290,7 @@ function BodyComparison({ rec }: { rec: RecommendationReview }) {
             {d ? <>Proposed · AI draft {d.revision} · {m?.draftWords ?? wordCount(d.value)} words</> : "Proposed"}
           </p>
           {d ? (
-            <p className="max-h-72 overflow-auto whitespace-pre-wrap rounded bg-teal-bg px-2 py-1.5 text-[12.5px]">{d.value}</p>
+            <p className="max-h-72 overflow-auto whitespace-pre-wrap rounded bg-green-bg px-2 py-1.5 text-[12.5px]">{d.value}</p>
           ) : (
             <p className="rounded border border-dashed border-line px-2 py-3 text-[12.5px] text-ink3">No rewrite yet. Request one below. A rewrite must keep every number, name and caveat, and add nothing new; drafts that don’t are discarded.</p>
           )}
@@ -298,7 +298,7 @@ function BodyComparison({ rec }: { rec: RecommendationReview }) {
       </div>
       {d && m && (
         <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-          <Chip tone={d.validation?.passed ? "teal" : "rest"}>{d.validation?.passed ? "passed fact-preservation checks" : "not validated"}</Chip>
+          <Chip tone={d.validation?.passed ? "green" : "rest"}>{d.validation?.passed ? "passed fact-preservation checks" : "not validated"}</Chip>
           <Chip tone="rest">length {pctSigned(m.lengthChange)}</Chip>
           <Chip tone="rest">{Math.round(m.changeRatio * 100)}% of words changed</Chip>
           <Chip tone="rest">{Math.round(m.factPreservation * 100)}% of numbers and names kept</Chip>
@@ -321,7 +321,7 @@ function DraftBlock({ rec, canRegenerate, actions }: { rec: RecommendationReview
         AI draft{rec.draft ? (rec.draft.revision ? ` (new draft ${rec.draft.revision})` : " (from the analysis)") : ""} — a starting point to review and edit
       </p>
       {rec.draft ? (
-        <p className="whitespace-pre-wrap rounded border border-line2 bg-teal-bg px-2 py-1.5">{rec.draft.value}</p>
+        <p className="whitespace-pre-wrap rounded border border-line2 bg-green-bg px-2 py-1.5">{rec.draft.value}</p>
       ) : (
         <p className="text-[12.5px] text-ink3">
           {rec.draftIssues.length
@@ -439,7 +439,7 @@ function ProposalForm({ rec, review, actions, revise, onDone }: { rec: Recommend
         />
       </label>
       {rec.draft && proposedValue === rec.draft.value && <p className="text-[11.5px] text-ink3">Pre-filled with the AI draft. Edit it as needed; the proposal records whether it was changed.</p>}
-      {unchanged && <p className="text-[11.5px] text-coral">This is the current value. Change it before creating a proposal.</p>}
+      {unchanged && <p className="text-[11.5px] text-red">This is the current value. Change it before creating a proposal.</p>}
       {changeType === "SECTION_CONTENT" && rec.currentValue && (
         <p className="text-[11.5px] text-ink3">
           {wordCount(proposedValue)} words vs {wordCount(rec.currentValue)} in the original ({pctSigned((wordCount(proposedValue) - wordCount(rec.currentValue)) / Math.max(1, wordCount(rec.currentValue)))})
@@ -485,13 +485,13 @@ function ProposalView({ p, canDecide, canApply, actions }: { p: Proposal; canDec
         <Chip tone={PROPOSAL_TONE[p.status]}>{p.status.toLowerCase().replace(/_/g, " ")}</Chip>
         <span className="text-ink3">rev {p.revision} · page version v{p.pageVersionNo} · {SOURCE_LABEL[p.source]}</span>
         {p.originalityStatus && p.originalityStatus !== "NOT_CHECKED" && (
-          <Chip tone={p.originalityStatus === "CHECKED" ? "rest" : "coral"}>
+          <Chip tone={p.originalityStatus === "CHECKED" ? "rest" : "red"}>
             originality {p.originalityStatus === "CHECKED" ? "checked" : "check failed"}{p.originalityAcknowledgedAt ? " · matches acknowledged" : ""}
           </Chip>
         )}
       </div>
       {live && !p.matchesCurrentPageVersion && !p.apply?.run && (
-        <p className="mb-2 text-[12px] text-coral">The page has changed since version v{p.pageVersionNo}. This proposal cannot be applied as-is.</p>
+        <p className="mb-2 text-[12px] text-red">The page has changed since version v{p.pageVersionNo}. This proposal cannot be applied as-is.</p>
       )}
       <div className="grid gap-2 md:grid-cols-2">
         <div>
@@ -500,7 +500,7 @@ function ProposalView({ p, canDecide, canApply, actions }: { p: Proposal; canDec
         </div>
         <div>
           <p className="mb-0.5 text-[11px] text-ink3">Proposed</p>
-          <p className="max-h-40 overflow-auto whitespace-pre-wrap rounded bg-teal-bg px-2 py-1.5 text-[12.5px]">{p.proposedValue}</p>
+          <p className="max-h-40 overflow-auto whitespace-pre-wrap rounded bg-green-bg px-2 py-1.5 text-[12.5px]">{p.proposedValue}</p>
         </div>
       </div>
       {p.status === "REJECTED" && p.rejectionReason && <p className="mt-1.5 text-[12px] text-ink2">Rejected: {p.rejectionReason}</p>}
@@ -571,21 +571,21 @@ function CopyButton({ text }: { text: string }) {
 
 function RunStatus({ run }: { run: ApplyRun }) {
   const d = run.verificationDetail;
-  if (run.status === "APPLYING") return <Banner tone="teal">Checking the live page… (attempt {run.verificationAttempts})</Banner>;
+  if (run.status === "APPLYING") return <Banner tone="blue">Checking the live page… (attempt {run.verificationAttempts})</Banner>;
   if (run.status === "APPLIED")
     return (
-      <Banner tone="teal">
+      <Banner tone="green">
         Verified on the live page {fmtDateTime(run.verifiedAt)}{d?.liveVersionNo ? ` (page version v${d.liveVersionNo})` : ""}. You made this change on your site; RankFix AI only checked it.
       </Banner>
     );
   if (run.status === "AWAITING_CHANGE")
     return (
-      <Banner tone="coral">
+      <Banner tone="red">
         The live page still shows the previous value (checked {fmtDateTime(run.lastCheckedAt)}). Publish the change, clear any page cache, then check again.
       </Banner>
     );
   return (
-    <Banner tone="coral">
+    <Banner tone="red">
       Not verified{run.verificationError ? ` (${run.verificationError.toLowerCase().replace(/_/g, " ")})` : ""}: {FAILURE_TEXT[run.verificationError ?? ""] ?? "The check failed."}
       {d?.httpStatus ? ` HTTP ${d.httpStatus}.` : ""}
     </Banner>
@@ -695,7 +695,7 @@ function MeasurementView({ report: m }: { report: MeasurementReport }) {
             </tbody>
           </table>
           {m.excluded && <p className="text-[11px] text-ink3">Excluded {m.excluded.start} – {m.excluded.end}: the change was rolling out and being recrawled.</p>}
-          {!m.comparable && <p className="text-[11.5px] text-coral">No comparison shown: the data doesn’t fully cover both windows.</p>}
+          {!m.comparable && <p className="text-[11.5px] text-red">No comparison shown: the data doesn’t fully cover both windows.</p>}
         </>
       )}
       {m.status === "PENDING" && (
@@ -710,7 +710,7 @@ function MeasurementView({ report: m }: { report: MeasurementReport }) {
           Pre-change baseline {m.baseline.window.start} – {m.baseline.window.end}: {fmtInt(m.baseline.clicks)} clicks, {fmtInt(m.baseline.impressions)} impressions.
         </p>
       )}
-      {m.warnings.map((w) => <p key={w} className="text-[11.5px] text-coral">{WARNING_TEXT[w] ?? w}</p>)}
+      {m.warnings.map((w) => <p key={w} className="text-[11.5px] text-red">{WARNING_TEXT[w] ?? w}</p>)}
       <p className="text-[11px] text-ink3">{m.caveat}</p>
     </div>
   );

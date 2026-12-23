@@ -69,7 +69,7 @@ export function PrimaryLink({ href, children, className = "" }: { href: string; 
   return (
     <Link
       href={href}
-      className={`group inline-flex h-12 items-center gap-2.5 rounded-full bg-lp-ink pl-6 pr-5 text-[15.5px] font-[560] tracking-[-0.015em] text-lp-bg no-underline shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_1px_2px_oklch(0_0_0/0.2)] transition-[opacity,transform] duration-200 hover:opacity-90 active:scale-[0.98] ${className}`}
+      className={`group inline-flex h-12 items-center gap-2.5 rounded-full bg-brand-btn pl-6 pr-5 text-[15.5px] font-[560] tracking-[-0.015em] text-on-brand no-underline shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_1px_2px_oklch(0_0_0/0.2)] transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] ${className}`}
     >
       {children}
       <span aria-hidden="true" className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">
@@ -136,7 +136,7 @@ export function MonoLabel({ children, className = "" }: { children: ReactNode; c
   return <span className={`font-lp-mono text-[12px] tracking-[0.01em] text-lp-ink3 ${className}`}>{children}</span>;
 }
 
-/** Small outlined chip; `good` uses the single accent colour. */
+/** Small outlined chip; `good` uses the green status colour. */
 export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "good" }) {
   return (
     <span
@@ -157,7 +157,7 @@ export function Bars({ level, label }: { level: string; label: string }) {
       <span className="sr-only">{label}: </span>
       <span aria-hidden="true" className="inline-flex items-end gap-[2px]">
         {[1, 2, 3].map((i) => (
-          <span key={i} className={`w-[3px] rounded-sm ${i <= n ? "bg-lp-ink2" : "bg-lp-ink/15"}`} style={{ height: 3 + i * 3 }} />
+          <span key={i} className={`w-[3px] rounded-sm ${i <= n ? "bg-lp-ink" : "bg-lp-track"}`} style={{ height: 3 + i * 3 }} />
         ))}
       </span>
       {level}

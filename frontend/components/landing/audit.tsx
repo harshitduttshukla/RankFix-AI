@@ -1,3 +1,4 @@
+import { BAND_COLOR, BAND_TEXT, bandOf } from "../score";
 import { AUDIT } from "./landing-content";
 import { Bars, Container, Eyebrow, Heading, Lead, MonoLabel, Section, Window } from "./primitives";
 
@@ -26,7 +27,7 @@ export function Audit() {
               <ScoreDial from={s.from} to={s.to} />
               <div>
                 <MonoLabel>Site health</MonoLabel>
-                <p className="mt-1 text-[20px] font-[540] tracking-[-0.03em] text-lp-ink">{s.band}</p>
+                <p className={`mt-1 text-[20px] font-[540] tracking-[-0.03em] ${BAND_TEXT[bandOf(s.to)]}`}>{s.band}</p>
                 <p className="mt-1 font-lp-mono text-[13px] text-lp-ink2">
                   {s.from} → {s.to} <span className="text-lp-good">(+{s.to - s.from})</span>
                 </p>
@@ -58,7 +59,7 @@ export function Audit() {
   );
 }
 
-/** Score ring: the earlier score in white, the gain since then in the accent colour. */
+/** Score ring in the colour of its band (as in the app): the earlier score faded, the gain since then at full strength. */
 function ScoreDial({ from, to }: { from: number; to: number }) {
   const r = 34;
   const c = 2 * Math.PI * r;
@@ -66,9 +67,9 @@ function ScoreDial({ from, to }: { from: number; to: number }) {
   return (
     <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
       <g transform="rotate(135 44 44)" fill="none" strokeLinecap="round">
-        <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-ink/10" strokeWidth="5" strokeDasharray={arc(100)} />
-        <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-good" strokeWidth="5" strokeDasharray={arc(to)} />
-        <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-ink" strokeWidth="5" strokeDasharray={arc(from)} />
+        <circle cx="44" cy="44" r={r} stroke="var(--track)" strokeWidth="5" strokeDasharray={arc(100)} />
+        <circle cx="44" cy="44" r={r} stroke={BAND_COLOR[bandOf(to)]} strokeWidth="5" strokeDasharray={arc(to)} />
+        <circle cx="44" cy="44" r={r} stroke="var(--card)" strokeOpacity="0.55" strokeWidth="5" strokeDasharray={arc(from)} />
       </g>
       <text x="44" y="50" textAnchor="middle" className="fill-lp-ink" style={{ font: "540 24px var(--font-geist)", letterSpacing: "-0.04em" }}>
         {to}

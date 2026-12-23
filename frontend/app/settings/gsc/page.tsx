@@ -47,9 +47,9 @@ function GscSettings() {
         <p className="mt-1 max-w-[74ch] text-[13.4px] text-ink2">Read-only access to search performance for your existing pages. Data is synced in the background.</p>
       </div>
       {params.get("status") === "connected" && (
-        <Banner tone="teal">Google Search Console connected.</Banner>
+        <Banner tone="green">Google Search Console connected.</Banner>
       )}
-      {error && <Banner tone="coral">{OAUTH_ERRORS[error] ?? "Connecting failed. Please try again."}</Banner>}
+      {error && <Banner tone="red">{OAUTH_ERRORS[error] ?? "Connecting failed. Please try again."}</Banner>}
       <Connection project={current} />
     </div>
   );
@@ -179,7 +179,7 @@ function PropertySync({ project, mapping }: { project: ProjectSummary; mapping: 
             Last sync: {fmtDateTime(mapping.lastSyncedAt)}
             {mapping.lastSyncedDate && ` · data through ${mapping.lastSyncedDate}`}
           </span>
-          {mapping.syncError && <p className="mt-1 text-coral">{mapping.syncError}</p>}
+          {mapping.syncError && <p className="mt-1 text-red">{mapping.syncError}</p>}
         </div>
         {canSync && (
           <div className="flex items-center gap-2">
@@ -207,8 +207,8 @@ function PropertySync({ project, mapping }: { project: ProjectSummary; mapping: 
 }
 
 function StatusBadge({ status }: { status: GscPropertyMapping["syncStatus"] }) {
-  // teal = system working, coral = needs a human, rest = idle
-  const tone: Tone = status === "FAILED" ? "coral" : status === "IDLE" ? "rest" : "teal";
+  // blue = system working, red = needs a human, rest = idle
+  const tone: Tone = status === "FAILED" ? "red" : status === "IDLE" ? "rest" : "blue";
   return <Chip tone={tone}>{status === "IDLE" ? "Ready" : status.toLowerCase()}</Chip>;
 }
 

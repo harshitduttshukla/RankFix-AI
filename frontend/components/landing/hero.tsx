@@ -13,7 +13,7 @@ export function Hero() {
           <h1 id="hero-title" className="lp-h1 mt-7">
             {HERO.line1}
             <br />
-            <em className="italic">
+            <em className="italic text-brand">
               <NoBreakLastWord text={HERO.line2} />
             </em>
           </h1>

@@ -35,7 +35,7 @@ export function Header() {
     >
       <div className="lp-wrap flex h-16 items-center gap-6 md:h-[76px]">
         <Link href="/" className="no-underline" aria-label={`${SITE.name} home`}>
-          <Wordmark size="lg" />
+          <Wordmark size="lg" accent="text-brand" />
         </Link>
         <nav aria-label="Main" className="mx-auto hidden md:block">
           <ul className="flex items-center gap-1">
@@ -58,7 +58,7 @@ export function Header() {
         </Link>
         <Link
           href={HERO.cta.href}
-          className="hidden h-9 items-center rounded-full bg-lp-ink px-4 text-[14px] font-[560] tracking-[-0.015em] text-lp-bg no-underline transition-opacity hover:opacity-90 md:inline-flex"
+          className="hidden h-9 items-center rounded-full bg-brand-btn px-4 text-[14px] font-[560] tracking-[-0.015em] text-on-brand no-underline transition-[filter] hover:brightness-110 md:inline-flex"
         >
           {HERO.cta.label}
         </Link>
@@ -100,7 +100,7 @@ export function Header() {
               </Link>
             </li>
             <li className="pt-5">
-              <Link href={HERO.cta.href} className="flex h-12 items-center justify-center rounded-full bg-lp-ink text-[16px] font-[560] text-lp-bg no-underline">
+              <Link href={HERO.cta.href} className="flex h-12 items-center justify-center rounded-full bg-brand-btn text-[16px] font-[560] text-on-brand no-underline">
                 {HERO.cta.label}
               </Link>
             </li>

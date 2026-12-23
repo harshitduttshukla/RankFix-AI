@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 hidden h-screen w-[238px] shrink-0 overflow-y-auto border-r border-line bg-rail md:block">
         <div className="border-b border-line2 px-[17px] pb-[13px] pt-[17px]">
           <Link href="/dashboard" className="no-underline" aria-label="RankFix AI dashboard">
-            <Wordmark className="text-ink" />
+            <Wordmark className="text-ink" accent="text-brand" />
           </Link>
           <small className="mt-[3px] block text-[11.5px] text-ink3">Existing pages · GSC evidence · human approval</small>
         </div>
@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="px-[9px] pb-[30px] pt-[10px]">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="mt-[13px] first:mt-0">
-              <span className="block px-2 pb-[5px] text-[11px] text-ink3">{group.label}</span>
+              <span className="block px-2 pb-[5px] text-[11px] text-faint">{group.label}</span>
               {group.items.map((item) =>
                 "soon" in item && item.soon ? (
                   <span key={item.href} className="flex items-center gap-[9px] rounded-[5px] px-2 py-[7px] text-[13.3px] text-ink3">
@@ -71,8 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-                    className={`flex items-center gap-[9px] rounded-[5px] px-2 py-[7px] text-[13.3px] no-underline ${
-                      pathname.startsWith(item.href) ? "bg-active font-medium text-ink" : "text-ink2 hover:bg-hover hover:text-ink"
+                    className={`relative flex items-center gap-[9px] rounded-[5px] px-2 py-[7px] text-[13.3px] no-underline ${
+                      pathname.startsWith(item.href)
+                        ? "bg-brand-tint font-medium text-ink before:absolute before:inset-y-[6px] before:-left-[9px] before:w-[3px] before:rounded-r-[3px] before:bg-brand"
+                        : "text-ink3 hover:bg-hover hover:text-ink"
                     }`}
                   >
                     {item.label}

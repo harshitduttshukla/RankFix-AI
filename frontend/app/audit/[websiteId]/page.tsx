@@ -6,7 +6,8 @@ import { useState } from "react";
 import {
   CauseChips, Delta, ExplanationPanel, IssueTitle, LEVEL, Level, ProgressBar, ScoreDial, ScoreHistory, SettingsDialog, SeverityChip, ExternalUrl,
 } from "@/components/site-audit";
-import { Banner, Button, Card, ErrorText, selectClass } from "@/components/ui";
+import { StatusIcon } from "@/components/score";
+import { Banner, Button, Card, ErrorText, brandLink, selectClass } from "@/components/ui";
 import { useWebsite } from "@/hooks/use-crawl";
 import { useCurrentProject } from "@/hooks/use-projects";
 import { exportUrl, useAudit, useAudits, useCancelAudit, useDownload, useStartAudit } from "@/hooks/use-site-audit";
@@ -24,6 +25,7 @@ const hostOf = (u?: string) => {
   try { return u ? new URL(u).hostname.replace(/^www\./, "") : "…"; } catch { return u ?? "…"; }
 };
 const STATUS_TEXT: Record<string, string> = { PENDING: "Queued", RUNNING: "Running", COMPLETED: "Completed", PARTIAL: "Partial", FAILED: "Failed", CANCELLED: "Cancelled" };
+const STATUS_CLASS: Record<string, string> = { PENDING: "text-blue", RUNNING: "text-blue", COMPLETED: "text-green", PARTIAL: "text-amber", FAILED: "text-red", CANCELLED: "" };
 
 export default function AuditPage() {
   const { websiteId } = useParams<{ websiteId: string }>();
@@ -50,7 +52,7 @@ export default function AuditPage() {
           <h1 className="font-mono text-[22px]">{website.data?.baseUrl ?? "…"}</h1>
           {a && (
             <p className="mt-1 text-[12.5px] text-ink3">
-              {a.mode === "single" ? <>Single-page audit of <span className="font-mono">{a.targetUrl}</span></> : "Full site audit"} · {STATUS_TEXT[a.status]} · {fmtDateTime(a.completedAt ?? a.createdAt)}
+              {a.mode === "single" ? <>Single-page audit of <span className="font-mono">{a.targetUrl}</span></> : "Full site audit"} · <span className={STATUS_CLASS[a.status]}>{STATUS_TEXT[a.status]}</span> · {fmtDateTime(a.completedAt ?? a.createdAt)}
             </p>
           )}
         </div>
@@ -97,7 +99,7 @@ export default function AuditPage() {
       )}
 
       {a && active && <RunningCard overview={overview.data!} websiteId={websiteId} canEdit={canEdit} />}
-      {a?.status === "FAILED" && <Banner tone="coral">The audit failed: {a.error ?? "unknown error"}</Banner>}
+      {a?.status === "FAILED" && <Banner tone="red">The audit failed: {a.error ?? "unknown error"}</Banner>}
       {a?.status === "CANCELLED" && <Banner tone="rest">This audit was cancelled.{a.error ? ` ${a.error}` : ""}</Banner>}
       {a?.status === "PARTIAL" && <Banner tone="rest">Partial results: {a.error ?? "the crawl hit a limit"}. The issues below cover the pages that were crawled.</Banner>}
 
@@ -166,12 +168,12 @@ function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; h
         <Card title="Overview">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
             <Counter label="Pages crawled" value={c.pagesCrawled} />
-            <Counter label="Critical errors" value={c.critical} tone={c.critical ? "coral" : undefined} sub={c.newCritical ? `${c.newCritical} new` : undefined} />
-            <Counter label="Warnings" value={c.warnings} />
-            <Counter label="Recommendations" value={c.recommendations} />
+            <Counter label="Critical errors" value={c.critical} tone={c.critical ? "red" : "green"} sub={c.newCritical ? `${c.newCritical} new` : undefined} />
+            <Counter label="Warnings" value={c.warnings} tone="amber" />
+            <Counter label="Recommendations" value={c.recommendations} tone="blue" />
             <Counter label="Blocked" value={c.blocked} href={`${base}/pages`} />
             <Counter label="Redirects" value={c.redirects} href={`${base}/pages`} />
-            <Counter label="Broken" value={c.broken} tone={c.broken ? "coral" : undefined} href={`${base}/pages`} />
+            <Counter label="Broken" value={c.broken} tone={c.broken ? "red" : "green"} href={`${base}/pages`} />
             <Counter label="Links checked" value={a.linksChecked} />
           </dl>
           <LimitsNote o={o} />
@@ -193,11 +195,11 @@ function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; h
             <tbody>
               {o.topIssues.map((t, i) => (
                 <tr key={t.type} className="border-t border-line2">
-                  <td className="py-2 pr-3"><span className="mr-2 font-mono text-ink3">{i + 1}</span><IssueTitle check={t} count={t.count} /></td>
+                  <td className="py-2 pr-3"><span className="mr-2 font-mono text-faint">{i + 1}</span><IssueTitle check={t} count={t.count} /></td>
                   <td className="hidden py-2 pr-3 sm:table-cell"><SeverityChip severity={t.severity} /></td>
                   <td className="hidden py-2 pr-3 sm:table-cell"><Level value={t.difficulty} /></td>
                   <td className="hidden py-2 pr-3 sm:table-cell"><Level value={t.impact} /></td>
-                  <td className="whitespace-nowrap py-2 text-right"><Link href={`${base}/issues/${t.type}`}>View details</Link></td>
+                  <td className="whitespace-nowrap py-2 text-right"><Link href={`${base}/issues/${t.type}`} className={brandLink}>View details</Link></td>
                 </tr>
               ))}
             </tbody>
@@ -220,7 +222,7 @@ function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; h
                 role="tab"
                 aria-selected={tab === t.key}
                 onClick={() => setTab(t.key)}
-                className={`-mb-px cursor-pointer border-b-2 px-3 pb-[9px] text-[11.5px] font-medium uppercase tracking-[0.06em] ${tab === t.key ? "border-ink text-ink" : "border-transparent text-ink3 hover:text-ink"}`}
+                className={`-mb-px cursor-pointer border-b-2 px-3 pb-[9px] text-[11.5px] font-medium uppercase tracking-[0.06em] ${tab === t.key ? "border-brand text-ink" : "border-transparent text-ink3 hover:text-ink"}`}
               >
                 {t.label} <span className="font-mono text-ink3">({tabCount(t.key)})</span>
               </button>
@@ -253,7 +255,7 @@ function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; h
                     <span className="md:hidden">Difficulty: {LEVEL[x.difficulty]} · SEO impact: {LEVEL[x.impact]}</span>
                   </div>
                 </td>
-                <td className="whitespace-nowrap py-3 pr-4 text-right md:pr-8"><Link href={`${base}/issues/${x.type}`} className="text-[13px] font-medium">View Details →</Link></td>
+                <td className="whitespace-nowrap py-3 pr-4 text-right md:pr-8"><Link href={`${base}/issues/${x.type}`} className={`text-[13px] ${brandLink}`}>View Details →</Link></td>
                 <td className="hidden py-3 text-ink2 md:table-cell">{LEVEL[x.difficulty]}</td>
                 <td className="hidden py-3 pr-[15px] text-ink2 md:table-cell">{LEVEL[x.impact]}</td>
               </tr>
@@ -289,7 +291,7 @@ function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; h
               <tr key={x.type} className="border-t border-line2">
                 <td className="px-[15px] py-2.5">
                   <span className="flex items-start gap-2.5">
-                    <span aria-hidden className="mt-[1px] inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-teal text-[11px] text-card">✓</span>
+                    <span className="mt-[1px] text-green"><StatusIcon kind="passed" className="size-[17px]" /></span>
                     <span>
                       <span className="text-ink2">{x.unit === "site" ? x.passedLabel : <IssueTitle check={x} count={0} />}</span>{" "}
                       <button onClick={() => setExplain(x)} className="cursor-pointer whitespace-nowrap text-[12.5px] text-ink2 underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink">Learn more</button>
@@ -317,14 +319,16 @@ function Report({ o, websiteId, host }: { o: AuditOverview; websiteId: string; h
   );
 }
 
-function Counter({ label, value, tone, sub, href }: { label: string; value: number; tone?: "coral"; sub?: string; href?: string }) {
-  const v = <span className={`font-mono text-[20px] ${tone === "coral" ? "text-coral" : "text-ink"}`}>{fmtInt(value)}</span>;
+const COUNTER_TONE = { red: "text-red", amber: "text-amber", blue: "text-blue", green: "text-green" } as const;
+
+function Counter({ label, value, tone, sub, href }: { label: string; value: number; tone?: keyof typeof COUNTER_TONE; sub?: string; href?: string }) {
+  const v = <span className={`font-mono text-[20px] ${tone ? COUNTER_TONE[tone] : "text-ink"}`}>{fmtInt(value)}</span>;
   return (
     <div>
       <dt className="text-[11.5px] text-ink3">{label}</dt>
       <dd className="mt-0.5">
         {href ? <Link href={href} className="no-underline hover:underline">{v}</Link> : v}
-        {sub && <span className="ml-1.5 text-[11.5px] text-coral">{sub}</span>}
+        {sub && <span className="ml-1.5 text-[11.5px] text-red">{sub}</span>}
       </dd>
     </div>
   );
@@ -352,12 +356,12 @@ const BUCKETS: { key: PageBucket; label: string }[] = [
 
 function PagesDiscoveredCard({ pd, labels, base }: { pd: NonNullable<AuditOverview["pagesDiscovered"]>; labels: Record<BlockedReason, string>; base: string }) {
   return (
-    <Card title="Pages discovered" action={<Link href={`${base}/pages`} className="text-[13px]">View all {fmtInt(pd.total)} →</Link>}>
+    <Card title="Pages discovered" action={<Link href={`${base}/pages`} className={`text-[13px] ${brandLink}`}>View all {fmtInt(pd.total)} →</Link>}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {BUCKETS.map((b) => (
           <div key={b.key}>
             <div className="text-[11.5px] text-ink3">{b.label}</div>
-            <div className={`font-mono text-[20px] ${b.key === "broken" && pd.buckets.broken ? "text-coral" : "text-ink"}`}>{fmtInt(pd.buckets[b.key] ?? 0)}</div>
+            <div className={`font-mono text-[20px] ${b.key === "broken" && pd.buckets.broken ? "text-red" : "text-ink"}`}>{fmtInt(pd.buckets[b.key] ?? 0)}</div>
           </div>
         ))}
       </div>

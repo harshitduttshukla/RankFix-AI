@@ -1,23 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BAND_COLOR, BAND_TEXT, BandLegend, StatusIcon, TINT, type BandKey, type StatusKind } from "@/components/score";
 import { Button, Chip, ErrorText, Field } from "@/components/ui";
 import { useAuditSettings, useFixGuide, useSaveAuditSettings } from "@/hooks/use-site-audit";
 import { fmtInt } from "@/lib/format";
 import type { AuditCheck, AuditDifficulty, AuditImpact, AuditSettings, AuditSeverity, CheckColumn } from "@/lib/types";
 
 export const SEVERITY_LABEL: Record<AuditSeverity, string> = { CRITICAL: "Critical error", WARNING: "Warning", RECOMMENDATION: "Recommendation" };
-const SEVERITY_CLASS: Record<AuditSeverity, string> = {
-  CRITICAL: "bg-coral-bg text-coral border-coral-br",
-  WARNING: "bg-amber-bg text-amber border-amber-br",
-  RECOMMENDATION: "bg-rest-bg text-rest border-rest-br",
-};
-const SEVERITY_ICON: Record<AuditSeverity, string> = { CRITICAL: "●", WARNING: "▲", RECOMMENDATION: "◆" };
+const SEVERITY_CLASS: Record<AuditSeverity, string> = { CRITICAL: TINT.red, WARNING: TINT.amber, RECOMMENDATION: TINT.blue };
+const SEVERITY_ICON: Record<AuditSeverity, StatusKind> = { CRITICAL: "critical", WARNING: "warning", RECOMMENDATION: "recommendation" };
 
 export function SeverityChip({ severity }: { severity: AuditSeverity }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11.5px] ${SEVERITY_CLASS[severity]}`}>
-      <span aria-hidden>{SEVERITY_ICON[severity]}</span>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11.5px] ${SEVERITY_CLASS[severity]}`}>
+      <StatusIcon kind={SEVERITY_ICON[severity]} />
       {SEVERITY_LABEL[severity]}
     </span>
   );
@@ -26,13 +23,13 @@ export function SeverityChip({ severity }: { severity: AuditSeverity }) {
 export const LEVEL: Record<AuditDifficulty | AuditImpact, string> = { EASY: "Easy", MODERATE: "Moderate", HARD: "Hard", LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
 const BARS: Record<AuditDifficulty | AuditImpact, number> = { EASY: 1, LOW: 1, MODERATE: 2, MEDIUM: 2, HARD: 3, HIGH: 3 };
 
-/** Difficulty / impact: three bars + the word, never color alone. */
+/** Difficulty / impact: three neutral bars (filled = text colour, empty = track) + the word, never colour alone. */
 export function Level({ value }: { value: AuditDifficulty | AuditImpact }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink2">
       <span aria-hidden className="inline-flex items-end gap-[2px]">
         {[1, 2, 3].map((i) => (
-          <span key={i} className={`w-[3px] rounded-sm ${i <= BARS[value] ? "bg-ink2" : "bg-line"}`} style={{ height: 4 + i * 3 }} />
+          <span key={i} className={`w-[3px] rounded-sm ${i <= BARS[value] ? "bg-ink" : "bg-track"}`} style={{ height: 4 + i * 3 }} />
         ))}
       </span>
       {LEVEL[value]}
@@ -46,9 +43,9 @@ export function Delta({ added, removed }: { added: number | null; removed: numbe
   if (!added && !removed) return <span className="text-[12px] text-ink3">no change</span>;
   return (
     <span className="whitespace-nowrap font-mono text-[12px]">
-      <span className={added ? "text-coral" : "text-ink3"} title="New since the previous audit">+{fmtInt(added)}</span>
+      <span className={added ? "text-red" : "text-ink3"} title="New since the previous audit">+{fmtInt(added)}</span>
       <span className="text-ink3"> / </span>
-      <span className={removed ? "text-teal" : "text-ink3"} title="Fixed since the previous audit">−{fmtInt(removed)}</span>
+      <span className={removed ? "text-green" : "text-ink3"} title="Fixed since the previous audit">−{fmtInt(removed)}</span>
     </span>
   );
 }
@@ -68,10 +65,8 @@ export function IssueTitle({ check, count }: { check: Pick<AuditCheck, "unit" | 
 }
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const BAND_COLOR = { sound: "var(--teal)", quick_fixes: "var(--amber)", structural: "var(--coral)" } as const;
-
 /** Health score ring with the 70 / 90 band boundaries marked; the band is also written out. */
-export function ScoreDial({ score, band, previous }: { score: number; band: { key: keyof typeof BAND_COLOR; label: string }; previous: number | null }) {
+export function ScoreDial({ score, band, previous }: { score: number; band: { key: BandKey; label: string }; previous: number | null }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   const arc = 0.75; // 270° gauge
@@ -82,7 +77,7 @@ export function ScoreDial({ score, band, previous }: { score: number; band: { ke
   return (
     <div className="flex items-center gap-5">
       <svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label={`Site health ${score} out of 100: ${band.label}`}>
-        <circle cx="64" cy="64" r={r} fill="none" stroke="var(--line2)" strokeWidth="10" strokeDasharray={`${c * arc} ${c}`} strokeLinecap="round" transform="rotate(135 64 64)" />
+        <circle cx="64" cy="64" r={r} fill="none" stroke="var(--track)" strokeWidth="10" strokeDasharray={`${c * arc} ${c}`} strokeLinecap="round" transform="rotate(135 64 64)" />
         <circle
           cx="64" cy="64" r={r} fill="none" stroke={BAND_COLOR[band.key]} strokeWidth="10" strokeLinecap="round" transform="rotate(135 64 64)"
           strokeDasharray={`${c * arc * (score / 100)} ${c}`}
@@ -99,17 +94,17 @@ export function ScoreDial({ score, band, previous }: { score: number; band: { ke
       </svg>
       <div>
         <div className="text-[12px] text-ink3">Site health</div>
-        <div className="mt-0.5 text-[15px] font-medium text-ink">{band.label}</div>
+        <div className={`mt-0.5 text-[15px] font-medium ${BAND_TEXT[band.key]}`}>{band.label}</div>
         {previous !== null && (
           <div className="mt-1 font-mono text-[12.5px] text-ink2">
             {previous} → {score}{" "}
-            <span className={score >= previous ? "text-teal" : "text-coral"}>
+            <span className={score >= previous ? "text-green" : "text-red"}>
               ({score >= previous ? "+" : ""}
               {score - previous})
             </span>
           </div>
         )}
-        <div className="mt-2 text-[11.5px] text-ink3">0–69 structural · 70–89 quick fixes · 90–100 sound</div>
+        <BandLegend className="mt-2.5" />
       </div>
     </div>
   );
@@ -167,8 +162,8 @@ export function ProgressBar({ value, max, label }: { value: number; max: number;
         <span>{label}</span>
         <span className="font-mono">{pct}%</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-line2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-        <div className="h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+        <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -363,7 +358,7 @@ export function SettingsDialog({ websiteId, onClose, canEdit }: { websiteId: str
                 <span className="text-[12.5px] font-medium text-ink2">Max pages</span>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   {preset.map((n) => (
-                    <button type="button" key={n} onClick={() => set({ maxPages: n })} className={`cursor-pointer rounded-md border px-3 py-1 text-[13px] ${s.maxPages === n ? "border-ink bg-ink text-card" : "border-line bg-card text-ink"}`}>
+                    <button type="button" key={n} onClick={() => set({ maxPages: n })} className={`cursor-pointer rounded-md border px-3 py-1 text-[13px] ${s.maxPages === n ? "border-brand bg-brand-tint font-medium text-ink" : "border-line bg-card text-ink hover:bg-hover"}`}>
                       {n}
                     </button>
                   ))}

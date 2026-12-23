@@ -30,7 +30,7 @@ export default function PageDetailPage() {
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-ink2">
             <a href={p.url} target="_blank" rel="noreferrer noopener" className="font-mono text-[12.5px]">{p.url}</a>
             <PageStatusChip status={p.status} />
-            {p.noindex && <Chip tone="coral">noindex</Chip>}
+            {p.noindex && <Chip tone="red">noindex</Chip>}
           </p>
         )}
       </div>
@@ -54,7 +54,7 @@ export default function PageDetailPage() {
                   <span className="text-ink2">{fmtDateTime(ver.createdAt)}</span>
                   <span className="text-ink2">{ver.source.toLowerCase()} · {ver.extractionMethod === "PLAYWRIGHT" ? "browser render" : "HTML"} · {fmtInt(ver.wordCount)} words</span>
                   <span className="ml-auto font-mono text-[11px] text-ink3" title={ver.contentHash}>{ver.contentHash.slice(0, 12)}</span>
-                  {ver.id === v.id && <Chip tone="teal">current</Chip>}
+                  {ver.id === v.id && <Chip tone="green">current</Chip>}
                 </li>
               ))}
             </ul>
@@ -69,7 +69,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
       <dt className="text-ink3">{label}</dt>
-      <dd className="m-0 min-w-0 break-words">{children ?? <span className="text-coral">missing</span>}</dd>
+      <dd className="m-0 min-w-0 break-words">{children ?? <span className="text-red">missing</span>}</dd>
     </>
   );
 }
@@ -86,7 +86,7 @@ function Metadata({ page, v }: { page: PageDetail; v: Version }) {
         <Row label="Canonical">
           {v.canonicalUrl && (
             <span className="font-mono text-[12px]">
-              {pathOf(v.canonicalUrl)} {canonicalDiffers && <Chip tone="coral">differs from URL</Chip>}
+              {pathOf(v.canonicalUrl)} {canonicalDiffers && <Chip tone="red">differs from URL</Chip>}
             </span>
           )}
         </Row>
@@ -117,7 +117,7 @@ function Outline({ v }: { v: Version }) {
           ))}
         </ol>
       ) : (
-        <p className="text-[13px] text-coral">No headings found.</p>
+        <p className="text-[13px] text-red">No headings found.</p>
       )}
     </Card>
   );
@@ -133,7 +133,7 @@ function BlockView({ b }: { b: ContentBlock }) {
     return (
       <p className="text-[12px] text-ink2">
         <span className="text-ink3">[image]</span> <span className="font-mono">{b.src ? pathOf(b.src) : ""}</span>{" "}
-        {b.alt === null || b.alt === undefined ? <span className="text-coral">no alt</span> : b.alt ? `alt: "${b.alt}"` : <span className="text-ink3">decorative</span>}
+        {b.alt === null || b.alt === undefined ? <span className="text-red">no alt</span> : b.alt ? `alt: "${b.alt}"` : <span className="text-ink3">decorative</span>}
         {b.text && ` · ${b.text}`}
       </p>
     );
@@ -178,7 +178,7 @@ function LinkList({ title, links }: { title: string; links: Version["links"] }) 
           {links.map((l, n) => (
             <li key={n} className="flex gap-2">
               <span className="min-w-0 flex-1 truncate" title={l.targetUrl}>
-                {l.anchorText || <span className="text-coral">empty anchor</span>} <span className="font-mono text-[11px] text-ink3">→ {l.isInternal ? pathOf(l.targetUrl) : l.targetUrl}</span>
+                {l.anchorText || <span className="text-red">empty anchor</span>} <span className="font-mono text-[11px] text-ink3">→ {l.isInternal ? pathOf(l.targetUrl) : l.targetUrl}</span>
               </span>
               {!l.inContent && <span className="text-[11px] text-ink3">nav/footer</span>}
               {l.nofollow && <span className="text-[11px] text-ink3">nofollow</span>}
@@ -207,13 +207,13 @@ function Images({ v }: { v: Version }) {
   const content = v.images.filter((i) => i.inContent);
   const missingAlt = content.filter((i) => i.alt === null).length;
   return (
-    <Card title={`Images in content (${content.length})`} action={missingAlt ? <Chip tone="coral">{missingAlt} missing alt</Chip> : undefined}>
+    <Card title={`Images in content (${content.length})`} action={missingAlt ? <Chip tone="red">{missingAlt} missing alt</Chip> : undefined}>
       {content.length ? (
         <ul className="space-y-1 text-[12.5px]">
           {content.map((i) => (
             <li key={i.src} className="flex gap-2">
               <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={i.src}>{pathOf(i.src)}</span>
-              <span className={i.alt === null ? "text-coral" : i.alt === "" ? "text-ink3" : ""}>{i.alt === null ? "no alt" : i.alt === "" ? "decorative" : i.alt}</span>
+              <span className={i.alt === null ? "text-red" : i.alt === "" ? "text-ink3" : ""}>{i.alt === null ? "no alt" : i.alt === "" ? "decorative" : i.alt}</span>
               {i.width && i.height && <span className="font-mono text-[11px] text-ink3">{i.width}×{i.height}</span>}
             </li>
           ))}
@@ -227,7 +227,7 @@ function Images({ v }: { v: Version }) {
 
 function StructuredData({ v }: { v: Version }) {
   return (
-    <Card title="Structured data (JSON-LD)" action={v.invalidJsonLd ? <Chip tone="coral">{v.invalidJsonLd} invalid block{v.invalidJsonLd > 1 ? "s" : ""}</Chip> : undefined}>
+    <Card title="Structured data (JSON-LD)" action={v.invalidJsonLd ? <Chip tone="red">{v.invalidJsonLd} invalid block{v.invalidJsonLd > 1 ? "s" : ""}</Chip> : undefined}>
       {v.structuredData.length ? (
         <div className="space-y-2">
           {v.structuredData.map((d, n) => (

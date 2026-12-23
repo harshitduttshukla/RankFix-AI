@@ -12,12 +12,12 @@ const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
 export const normalizeForMatch = (s: string) => Array.from(s.normalize("NFKC").matchAll(WORD), (m) => m[0].toLowerCase().replace(/’/g, "'")).join(" ");
 
 const ASSESSMENT: Record<OriginalityAssessment, [Tone, string]> = {
-  NO_MATCHES: ["teal", "No overlapping passages found in this project’s pages"],
+  NO_MATCHES: ["green", "No overlapping passages found in this project’s pages"],
   INFORMATIONAL_MATCHES: ["rest", "Only overlaps with this same page’s own wording"],
   MINOR_MATCHES: ["rest", "Minor overlaps (short or attributed passages)"],
-  SIGNIFICANT_MATCHES: ["coral", "Significant overlap with other pages"],
+  SIGNIFICANT_MATCHES: ["red", "Significant overlap with other pages"],
 };
-const SEVERITY_TONE: Record<OriginalityMatch["severity"], Tone> = { SIGNIFICANT: "coral", MINOR: "rest", INFO: "rest" };
+const SEVERITY_TONE: Record<OriginalityMatch["severity"], Tone> = { SIGNIFICANT: "red", MINOR: "rest", INFO: "rest" };
 const FIELD: Record<string, string> = { TITLE: "title", META_DESCRIPTION: "meta description", H1: "H1", SECTION_HEADING: "section heading", SECTION_TEXT: "section text" };
 const KIND: Record<OriginalityMatch["kind"], string> = { EXACT: "verbatim", NEAR_VERBATIM: "near-verbatim", DUPLICATE_FIELD: "duplicate field" };
 
@@ -31,7 +31,7 @@ export function originalityFromError(error: unknown): { code: string; check: Ori
 export function OriginalityResult({ check }: { check: OriginalityCheck }) {
   if (check.status === "CHECK_FAILED") {
     return (
-      <Banner tone="coral">
+      <Banner tone="red">
         The check did not complete{check.error?.message ? `: ${check.error.message}` : "."} Nothing is known about this text’s overlap until it runs successfully.
       </Banner>
     );
@@ -57,7 +57,7 @@ export function OriginalityResult({ check }: { check: OriginalityCheck }) {
                 <Chip tone={SEVERITY_TONE[m.severity]}>{m.severity.toLowerCase()}</Chip>
                 <span className="text-[11px] text-ink3">{KIND[m.kind]} · {m.words} words{m.attributed ? " · quoted/attributed" : ""}</span>
               </div>
-              <p className="rounded bg-coral-bg/40 px-1.5 py-1">“{m.passage}”</p>
+              <p className="rounded bg-red-bg/40 px-1.5 py-1">“{m.passage}”</p>
               <p className="mt-1 text-ink2">{m.explanation}</p>
               <p className="mt-1 text-[11.5px] text-ink3">
                 Source: <a className="text-ink underline" href={m.source.url} target="_blank" rel="noreferrer noopener">{m.source.url}</a> ({FIELD[m.source.field] ?? m.source.field})
@@ -118,7 +118,7 @@ export function OriginalitySection({
     <div className="rounded-md border border-line2 px-3 py-2">
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <h5 className="flex-1 text-[12px] font-medium">Content originality</h5>
-        <Chip tone={current ? (current.status === "CHECK_FAILED" ? "coral" : "teal") : "rest"}>
+        <Chip tone={current ? (current.status === "CHECK_FAILED" ? "red" : "green") : "rest"}>
           {current ? (current.status === "CHECKED" ? "checked" : "check failed") : stale ? "not checked (text changed)" : "not checked"}
         </Chip>
         {canCheck && (
@@ -146,7 +146,7 @@ export function OriginalityGate({ error, pending, onAcknowledge }: { error: unkn
   const gate = originalityFromError(error);
   if (!gate) return <ErrorText error={error} />;
   return (
-    <div className="space-y-2 rounded-md border border-coral/40 bg-coral-bg/30 p-3">
+    <div className="space-y-2 rounded-md border border-red/40 bg-red-bg/30 p-3">
       <p className="text-[12.5px]">
         {gate.code === "ORIGINALITY_ACK_REQUIRED" && "This text closely matches other pages in this project. Review the matches below. Edit the text, or acknowledge them if the overlap is legitimate."}
         {gate.code === "ORIGINALITY_BLOCKED" && "This text closely matches other pages in this project and the policy here does not allow approving it. Edit the text and try again."}

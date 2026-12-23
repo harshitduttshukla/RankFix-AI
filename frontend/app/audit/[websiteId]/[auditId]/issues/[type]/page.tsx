@@ -260,7 +260,7 @@ function GroupedTable({ data, ...p }: TableProps & { data: Extract<NonNullable<R
                   <button
                     aria-expanded={isOpen}
                     onClick={() => setOpen((s) => { const n = new Set(s); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n; })}
-                    className="cursor-pointer whitespace-nowrap rounded-full border border-ink bg-ink px-2.5 py-0.5 text-[12px] text-card"
+                    className="cursor-pointer whitespace-nowrap rounded-full border border-line bg-hover px-2.5 py-0.5 text-[12px] font-medium text-ink hover:border-ink3"
                   >
                     {g.count} pages {isOpen ? "▴" : "▾"}
                   </button>

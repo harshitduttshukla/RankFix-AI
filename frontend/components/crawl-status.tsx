@@ -1,13 +1,13 @@
 import type { CrawlStatus, PageStatus } from "@/lib/types";
 import { Chip, type Tone } from "./ui";
 
-// teal = system working · coral = needs a human · rest = settled
+// blue = in progress · green = done · amber = partly done · red = needs a human · rest = settled
 const CRAWL_TONE: Record<CrawlStatus, Tone> = {
-  PENDING: "teal",
-  RUNNING: "teal",
-  COMPLETED: "rest",
-  PARTIAL: "coral",
-  FAILED: "coral",
+  PENDING: "blue",
+  RUNNING: "blue",
+  COMPLETED: "green",
+  PARTIAL: "amber",
+  FAILED: "red",
   CANCELLED: "rest",
 };
 
@@ -15,8 +15,8 @@ const PAGE_TONE: Record<PageStatus, Tone> = {
   ACTIVE: "rest",
   EXCLUDED: "rest",
   REDIRECTED: "rest",
-  GONE: "coral",
-  ERROR: "coral",
+  GONE: "red",
+  ERROR: "red",
 };
 
 export const CrawlChip = ({ status }: { status: CrawlStatus }) => <Chip tone={CRAWL_TONE[status]}>{status.toLowerCase()}</Chip>;

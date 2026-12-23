@@ -31,7 +31,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <ThemeToggle className="absolute right-4 top-4 text-ink2 hover:bg-hover hover:text-ink" />
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border border-line bg-card p-6">
         <Link href="/" className="no-underline" aria-label="RankFix AI home">
-          <Wordmark className="text-ink" />
+          <Wordmark className="text-ink" accent="text-brand" />
         </Link>
         <h1>{mode === "login" ? "Sign in" : "Create your account"}</h1>
         {mode === "register" && (

@@ -11,12 +11,13 @@ export function LogoMark({ className = "h-6 w-6" }: { className?: string }) {
   );
 }
 
-export function Wordmark({ className = "", size = "md" }: { className?: string; size?: "md" | "lg" }) {
+/** `accent` colours "AI" (every page passes text-brand); without it the wordmark is one colour. */
+export function Wordmark({ className = "", size = "md", accent }: { className?: string; size?: "md" | "lg"; accent?: string }) {
   return (
     <span className={`inline-flex items-center ${size === "lg" ? "gap-2.5" : "gap-2"} ${className || "text-lp-ink"}`}>
       <LogoMark className={size === "lg" ? "h-7 w-7" : "h-6 w-6"} />
       <span className={`${size === "lg" ? "text-[20px]" : "text-[16.5px]"} font-[600] tracking-[-0.045em]`}>
-        RankFix <span className="opacity-55">AI</span>
+        RankFix <span className={accent ?? "opacity-55"}>AI</span>
       </span>
     </span>
   );

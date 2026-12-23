@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, api } from "@/lib/api";
 import { freeAuditPath, type FreeAudit, type FreeAuditReport, type FreeCategory, type FreeRule, type FreeStatus, type Grade } from "@/lib/free-audit";
+import { BAND_COLOR, BAND_TEXT, BandLegend, StatusIcon, TINT, bandOf, type BandKey, type StatusKind } from "./score";
 import { FreeAuditForm } from "./landing/free-audit-form";
 import { Wordmark } from "./landing/logo";
 import { ThemeToggle } from "./theme-toggle";
@@ -25,13 +26,13 @@ export function FreeAuditReportView({ id }: { id: string }) {
       <header className="border-b border-lp-line print:hidden">
         <div className="lp-wrap flex h-16 items-center gap-4">
           <Link href="/" className="no-underline" aria-label="RankFix AI home">
-            <Wordmark />
+            <Wordmark accent="text-brand" />
           </Link>
           <ThemeToggle className="ml-auto text-lp-ink2 transition-colors hover:bg-lp-raised hover:text-lp-ink" />
           <Link href="/login" className="hidden rounded-md px-3 py-2 text-[14.5px] text-lp-ink2 no-underline hover:text-lp-ink sm:inline-flex">
             Sign in
           </Link>
-          <Link href="/register" className="inline-flex h-9 items-center rounded-full bg-lp-ink px-4 text-[14px] font-[560] text-lp-bg no-underline hover:opacity-90">
+          <Link href="/register" className="inline-flex h-9 items-center rounded-full bg-brand-btn px-4 text-[14px] font-[560] text-on-brand no-underline hover:brightness-110">
             Create account
           </Link>
         </div>
@@ -70,8 +71,8 @@ function Pending({ url, ahead, startedAt }: { url: string | null; ahead: number;
       <p className="lp-eyebrow">Free SEO check</p>
       <h1 className="lp-h2 mt-4 text-[clamp(30px,3.2vw,46px)]">{url ? `Checking ${hostOf(url)}` : "Loading report"}</h1>
       {url && <p className="mt-3 break-all font-lp-mono text-[13px] text-lp-ink3">{url}</p>}
-      <div className="mt-10 h-1 overflow-hidden rounded-full bg-lp-ink/[0.08]" aria-hidden="true">
-        <div className="h-full w-1/3 animate-[lp-indeterminate_1.4s_ease-in-out_infinite] rounded-full bg-lp-ink" />
+      <div className="mt-10 h-1 overflow-hidden rounded-full bg-lp-track" aria-hidden="true">
+        <div className="h-full w-1/3 animate-[lp-indeterminate_1.4s_ease-in-out_infinite] rounded-full bg-brand" />
       </div>
       <p className="mt-4 text-[15px] text-lp-ink2">
         {elapsed !== null
@@ -105,6 +106,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "pass", label: "Passed" },
   { id: "na", label: "Not measured" },
 ];
+/** Result → status colour and icon, the same language as the app's site audit. "Not measured" stays neutral. */
+const STATUS_LOOK: Record<FreeStatus, { tint: string; text: string; icon: StatusKind | null; label: string }> = {
+  fail: { tint: TINT.red, text: "text-red", icon: "critical", label: "Failed" },
+  warn: { tint: TINT.amber, text: "text-amber", icon: "warning", label: "Warning" },
+  pass: { tint: TINT.green, text: "text-green", icon: "passed", label: "Passed" },
+  na: { tint: "border-dashed border-lp-ink/30 text-lp-ink3", text: "text-lp-ink3", icon: null, label: "Not measured" },
+};
 
 function Report({ id, r }: { id: string; r: FreeAuditReport }) {
   const [tab, setTab] = useState<Tab>(r.totals.failed ? "fail" : r.totals.warnings ? "warn" : "pass");
@@ -146,27 +154,27 @@ function Report({ id, r }: { id: string; r: FreeAuditReport }) {
           <ScoreMeter score={r.score} grade={r.grade} />
 
           {r.caps.length > 0 && (
-            <p role="note" className="mt-6 rounded-lg border border-lp-bad/40 bg-lp-bad/[0.06] px-4 py-3 text-[14.5px] text-lp-ink2">
+            <p role="note" className="mt-6 rounded-lg border border-amber-br bg-amber-bg px-4 py-3 text-[14.5px] text-lp-ink2">
               <strong className="font-[600] text-lp-ink">Score capped at {Math.min(...r.caps.map((c) => c.ceiling))}.</strong> {r.caps.map((c) => c.reason).join(" ")} Without
               the cap this page would score {r.uncappedScore}.
             </p>
           )}
 
           <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-lp-line bg-lp-line sm:grid-cols-4">
-            <Tally label="Failed" value={r.totals.failed} tone="bad" />
-            <Tally label="Warnings" value={r.totals.warnings} />
-            <Tally label="Passed" value={r.totals.passed} tone="good" />
+            <Tally label="Failed" value={r.totals.failed} tone={r.totals.failed ? "red" : "green"} />
+            <Tally label="Warnings" value={r.totals.warnings} tone="amber" />
+            <Tally label="Passed" value={r.totals.passed} tone="green" />
             <Tally label="Not measured" value={r.totals.notApplicable} />
           </dl>
 
           <div className="mt-6 flex flex-wrap items-center gap-3 print:hidden">
-            <button type="button" onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-full bg-lp-ink px-5 text-[14.5px] font-[560] text-lp-bg hover:opacity-90">
+            <button type="button" onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-full border border-lp-line px-5 text-[14.5px] font-[520] text-lp-ink hover:bg-lp-raised">
               Download PDF
             </button>
             <button type="button" onClick={copy} className="inline-flex h-10 items-center rounded-full border border-lp-line px-5 text-[14.5px] font-[520] text-lp-ink hover:bg-lp-raised">
               {copied ? "Link copied" : "Copy link"}
             </button>
-            <Link href="/register" className="ml-1 text-[14.5px] font-[520] text-lp-ink2 underline decoration-lp-ink/30 underline-offset-4 hover:text-lp-ink">
+            <Link href="/register" className="ml-1 text-[14.5px] font-[560] text-brand no-underline hover:underline hover:underline-offset-4">
               Audit every page of this site →
             </Link>
           </div>
@@ -233,9 +241,10 @@ function Report({ id, r }: { id: string; r: FreeAuditReport }) {
               aria-controls={`panel-${t.id}`}
               onClick={() => setTab(t.id)}
               className={`inline-flex h-9 items-center gap-2 rounded-full border px-4 text-[14px] font-[520] transition-colors ${
-                tab === t.id ? "border-lp-ink bg-lp-ink text-lp-bg" : "border-lp-line text-lp-ink2 hover:text-lp-ink"
+                tab === t.id ? (t.id === "na" ? "border-lp-ink/40 bg-lp-raised text-lp-ink" : STATUS_LOOK[t.id].tint) : "border-lp-line text-lp-ink2 hover:text-lp-ink"
               }`}
             >
+              {STATUS_LOOK[t.id].icon && <StatusIcon kind={STATUS_LOOK[t.id].icon!} className={`size-[14px] ${tab === t.id ? "" : STATUS_LOOK[t.id].text}`} />}
               {t.label}
               <span className="font-lp-mono text-[12px] tabular-nums opacity-75">{byStatus[t.id].length}</span>
             </button>
@@ -276,13 +285,13 @@ function Report({ id, r }: { id: string; r: FreeAuditReport }) {
             A free account crawls every page, saves each audit so you can see the score move, and finds the pages close to ranking in Search Console, with an AI-drafted fix you approve.
           </p>
         </div>
-        <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lp-bg px-6 text-[15.5px] font-[580] text-lp-ink no-underline hover:opacity-90">
+        <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-btn px-6 text-[15.5px] font-[580] text-on-brand no-underline hover:brightness-110">
           Create free account <span aria-hidden="true">→</span>
         </Link>
       </section>
       <p className="mt-6 text-[13px] text-lp-ink3">
         Checked {fmtDate(r.fetchedAt)} from a phone browser with no throttling. Results can change as the page changes. Run a{" "}
-        <Link href="/#free-check" className="underline underline-offset-4">
+        <Link href="/#free-check" className="font-[520] text-brand underline-offset-4 hover:underline">
           new check
         </Link>
         .
@@ -301,47 +310,71 @@ const BANDS: { g: Grade; from: number; to: number }[] = [
   { g: "A", from: 90, to: 100 },
 ];
 
-/** Big numeral plus a straight 0–100 scale cut into grade bands, with a marker at the score. */
+/** Grade scale segments take the band colour of their range (F, D red · C, B amber · A green). */
+const GRADE_BAND = (g: Grade): BandKey => (g === "A" ? "sound" : g === "B" || g === "C" ? "quick_fixes" : "structural");
+const BAND_LABEL: Record<BandKey, string> = { structural: "Structural problems", quick_fixes: "Quick fixes left", sound: "Sound" };
+
+/** Score ring coloured by band (number in the text colour), the grade, and a 0–100 grade scale with a marker at the score. */
 function ScoreMeter({ score, grade }: { score: number; grade: Grade }) {
+  const band = bandOf(score);
+  const r = 70;
+  const c = 2 * Math.PI * r;
+  const arc = 0.75; // 270° gauge, as in the app
   return (
-    <div className="mt-8">
-      <div className="flex items-end gap-5">
-        <p className="leading-none">
-          <span className={`text-[clamp(72px,8vw,112px)] font-[600] tracking-[-0.07em] tabular-nums ${scoreTone(score)}`}>{score}</span>
-          <span className="ml-1 text-[22px] font-[480] tracking-[-0.03em] text-lp-ink3">/100</span>
-        </p>
-        <p className="mb-3 flex flex-col">
-          <span className="font-lp-mono text-[11px] uppercase tracking-[0.1em] text-lp-ink3">Grade</span>
-          <span className="text-[40px] font-[620] leading-none tracking-[-0.04em]">{grade}</span>
-        </p>
-      </div>
-      <div className="relative mt-5 max-w-[520px]" aria-hidden="true">
-        <div className="flex h-2 gap-[3px]">
-          {BANDS.map((b) => (
-            <span key={b.g} className={`h-full rounded-[2px] ${b.g === grade ? "bg-lp-ink" : "bg-lp-ink/[0.12]"}`} style={{ width: `${b.to - b.from}%` }} />
-          ))}
+    <div className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-6">
+      <svg width="176" height="176" viewBox="0 0 176 176" aria-hidden="true" className="shrink-0">
+        <circle cx="88" cy="88" r={r} fill="none" stroke="var(--track)" strokeWidth="13" strokeLinecap="round" strokeDasharray={`${c * arc} ${c}`} transform="rotate(135 88 88)" />
+        <circle cx="88" cy="88" r={r} fill="none" stroke={BAND_COLOR[band]} strokeWidth="13" strokeLinecap="round" strokeDasharray={`${c * arc * (score / 100)} ${c}`} transform="rotate(135 88 88)" />
+        <text x="88" y="98" textAnchor="middle" className="fill-lp-ink" style={{ font: "600 54px var(--font-geist)", letterSpacing: "-0.06em" }}>
+          {score}
+        </text>
+        <text x="88" y="124" textAnchor="middle" className="fill-lp-ink3" style={{ font: "13px var(--font-geist)" }}>
+          / 100
+        </text>
+      </svg>
+      <div className="min-w-[260px] flex-1">
+        <div className="flex items-end gap-6">
+          <p className="flex flex-col">
+            <span className="font-lp-mono text-[11px] uppercase tracking-[0.1em] text-lp-ink3">Grade</span>
+            <span className="mt-1 text-[40px] font-[620] leading-none tracking-[-0.04em]">{grade}</span>
+          </p>
+          <p className={`mb-1 text-[20px] font-[560] tracking-[-0.03em] ${BAND_TEXT[band]}`}>{BAND_LABEL[band]}</p>
         </div>
-        <span className="absolute -top-1.5 h-5 w-[3px] -translate-x-1/2 rounded-full bg-lp-ink ring-2 ring-lp-bg" style={{ left: `${Math.min(99.5, Math.max(0.5, score))}%` }} />
-        <div className="mt-2 flex font-lp-mono text-[11px] text-lp-ink3">
-          {BANDS.map((b) => (
-            <span key={b.g} style={{ width: `${b.to - b.from}%` }}>
-              {b.g}
-            </span>
-          ))}
+        <div className="relative mt-5 max-w-[460px]" aria-hidden="true">
+          <div className="flex h-2 gap-[3px]">
+            {BANDS.map((b) => (
+              <span
+                key={b.g}
+                className="h-full rounded-[2px]"
+                style={{ width: `${b.to - b.from}%`, background: BAND_COLOR[GRADE_BAND(b.g)], opacity: b.g === grade ? 1 : 0.28 }}
+              />
+            ))}
+          </div>
+          <span className="absolute -top-1.5 h-5 w-[3px] -translate-x-1/2 rounded-full bg-lp-ink ring-2 ring-lp-bg" style={{ left: `${Math.min(99.5, Math.max(0.5, score))}%` }} />
+          <div className="mt-2 flex font-lp-mono text-[11px] text-lp-ink3">
+            {BANDS.map((b) => (
+              <span key={b.g} style={{ width: `${b.to - b.from}%` }}>
+                {b.g}
+              </span>
+            ))}
+          </div>
         </div>
+        <BandLegend className="mt-4" bar={false} />
       </div>
       <p className="sr-only">
-        Score {score} out of 100, grade {grade}.
+        Score {score} out of 100, grade {grade}: {BAND_LABEL[band].toLowerCase()}.
       </p>
     </div>
   );
 }
 
-function Tally({ label, value, tone }: { label: string; value: number; tone?: "good" | "bad" }) {
+const TALLY_TONE = { red: "text-red", amber: "text-amber", green: "text-green" } as const;
+
+function Tally({ label, value, tone }: { label: string; value: number; tone?: keyof typeof TALLY_TONE }) {
   return (
     <div className="bg-lp-panel px-4 py-3.5">
       <dt className="font-lp-mono text-[11.5px] text-lp-ink3">{label}</dt>
-      <dd className={`mt-1 text-[26px] font-[600] tabular-nums tracking-[-0.04em] ${tone === "bad" && value ? "text-lp-bad" : tone === "good" ? "text-lp-good" : "text-lp-ink"}`}>{value}</dd>
+      <dd className={`mt-1 text-[26px] font-[600] tabular-nums tracking-[-0.04em] ${tone ? TALLY_TONE[tone] : "text-lp-ink"}`}>{value}</dd>
     </div>
   );
 }
@@ -405,15 +438,15 @@ function CategoryRow({ c, active, onPick }: { c: FreeCategory; active: boolean; 
           <span className="font-lp-mono text-[12px] text-lp-ink3">not measured</span>
         ) : (
           <span className="flex items-center gap-3">
-            <span className="h-1.5 flex-1 rounded-full bg-lp-ink/[0.08]" aria-hidden="true">
-              <span className={`block h-full rounded-full ${barTone(c.score)}`} style={{ width: `${c.score}%` }} />
+            <span className="h-1.5 flex-1 rounded-full bg-lp-track" aria-hidden="true">
+              <span className="block h-full rounded-full" style={{ width: `${c.score}%`, background: BAND_COLOR[bandOf(c.score)] }} />
             </span>
             <span className="w-8 text-right font-lp-mono text-[13px] tabular-nums text-lp-ink">{c.score}</span>
           </span>
         )}
       </td>
       <td className="py-3 text-right font-lp-mono text-[12.5px] tabular-nums text-lp-ink2">
-        <span className={c.failed ? "text-lp-bad" : ""}>{c.failed}</span> · {c.warnings} · <span className="text-lp-good">{c.passed}</span>
+        <span className={c.failed ? "text-red" : ""}>{c.failed}</span> · <span className={c.warnings ? "text-amber" : ""}>{c.warnings}</span> · <span className="text-green">{c.passed}</span>
       </td>
     </tr>
   );
@@ -473,17 +506,11 @@ function Check({ rule, category }: { rule: FreeRule; category: string }) {
 }
 
 function Glyph({ s }: { s: FreeStatus }) {
-  const map: Record<FreeStatus, { c: string; t: string; l: string }> = {
-    fail: { c: "bg-lp-bad text-white", t: "✕", l: "Failed" },
-    warn: { c: "border border-lp-ink/40 text-lp-ink", t: "!", l: "Warning" },
-    pass: { c: "bg-lp-good/15 text-lp-good", t: "✓", l: "Passed" },
-    na: { c: "border border-dashed border-lp-ink/30 text-lp-ink3", t: "–", l: "Not measured" },
-  };
-  const m = map[s];
+  const m = STATUS_LOOK[s];
   return (
-    <span className={`mt-0.5 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full text-[11px] font-[700] ${m.c}`}>
-      <span aria-hidden="true">{m.t}</span>
-      <span className="sr-only">{m.l}</span>
+    <span className={`mt-0.5 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border ${m.tint}`}>
+      {m.icon ? <StatusIcon kind={m.icon} className="size-[13px]" /> : <span aria-hidden="true" className="text-[11px] font-[700]">–</span>}
+      <span className="sr-only">{m.label}</span>
     </span>
   );
 }
@@ -559,7 +586,7 @@ function Speed({ r }: { r: FreeAuditReport }) {
 }
 
 function Rating({ v, good, poor }: { v: number; good: number; poor: number }) {
-  const [t, c] = v <= good ? ["Good", "bg-lp-good"] : v <= poor ? ["Needs work", "bg-lp-ink/40"] : ["Poor", "bg-lp-bad"];
+  const [t, c] = v <= good ? ["Good", "bg-green"] : v <= poor ? ["Needs work", "bg-amber"] : ["Poor", "bg-red"];
   return (
     <span className="inline-flex items-center gap-1.5 text-[11.5px] text-lp-ink3">
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${c}`} />
@@ -580,5 +607,5 @@ function hostOf(u?: string | null) {
 const ms = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(2)} s` : `${Math.round(n)} ms`);
 const bytes = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.round(n / 1000)} KB`);
 const fmtDate = (s: string) => new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const scoreTone = (s: number) => (s >= 90 ? "text-lp-good" : s >= 50 ? "text-lp-ink" : "text-lp-bad");
-const barTone = (s: number) => (s >= 90 ? "bg-lp-good" : s >= 50 ? "bg-lp-ink/70" : "bg-lp-bad");
+/** Lighthouse's own bands: 0–49 poor, 50–89 needs work, 90–100 good. */
+const scoreTone = (s: number) => (s >= 90 ? "text-green" : s >= 50 ? "text-amber" : "text-red");

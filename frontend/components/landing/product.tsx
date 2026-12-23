@@ -36,7 +36,7 @@ export function Product() {
                   <Diff label="Meta description" before={w.metaBefore} after={w.metaAfter} />
                 </div>
                 <div className="mt-7 flex flex-wrap items-center gap-2" aria-hidden="true">
-                  <span className="rounded-lg border border-lp-ink/70 bg-lp-ink px-4 py-2 text-[13.5px] font-[550] text-lp-bg">Approve</span>
+                  <span className="rounded-lg bg-brand-btn px-4 py-2 text-[13.5px] font-[550] text-on-brand">Approve</span>
                   <span className="rounded-lg border border-lp-line px-4 py-2 text-[13.5px] font-[500] text-lp-ink2">Edit</span>
                   <span className="rounded-lg border border-lp-line px-4 py-2 text-[13.5px] font-[500] text-lp-ink2">Reject</span>
                   <span className="ml-auto font-lp-mono text-[11px] text-lp-ink3">nothing is published until you do it</span>

@@ -46,7 +46,7 @@ export function FreeAuditForm({ size = "md", className = "" }: { size?: "md" | "
         Page address to check
       </label>
       <div
-        className={`flex items-center gap-2 rounded-[14px] border bg-lp-panel p-1.5 shadow-[0_1px_2px_oklch(0_0_0/0.05)] transition-colors focus-within:border-lp-ink/50 ${
+        className={`flex items-center gap-2 rounded-[14px] border bg-lp-panel p-1.5 shadow-[0_1px_2px_oklch(0_0_0/0.05)] transition-[border-color,box-shadow] focus-within:border-brand focus-within:ring-[3px] focus-within:ring-brand-tint ${
           error ? "border-lp-bad/60" : "border-lp-line"
         }`}
       >
@@ -72,7 +72,7 @@ export function FreeAuditForm({ size = "md", className = "" }: { size?: "md" | "
         <button
           type="submit"
           disabled={busy}
-          className={`group inline-flex shrink-0 items-center gap-2 rounded-[10px] bg-lp-ink font-[580] tracking-[-0.015em] text-lp-bg transition-[opacity,transform] duration-200 hover:opacity-90 active:scale-[0.98] disabled:opacity-60 ${
+          className={`group inline-flex shrink-0 items-center gap-2 rounded-[10px] bg-brand-btn font-[580] tracking-[-0.015em] text-on-brand transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 ${
             lg ? "h-12 px-5 text-[15.5px]" : "h-11 px-4 text-[15px]"
           }`}
         >

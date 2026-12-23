@@ -17,12 +17,17 @@ export const TYPE_HINT: Record<OpportunityType, string> = {
   CONTENT_COVERAGE_SIGNAL: "An important search query's terms don't appear in the page's title or headings.",
 };
 
-// coral = needs a human decision · rest = settled
-const STATUS_TONE: Partial<Record<OpportunityStatus, Tone>> = { DETECTED: "coral", REVIEWED: "coral", PROPOSED: "teal", DISMISSED: "rest", REJECTED: "rest" };
+// red = needs a human decision · blue = system working · green = done · rest = settled
+const STATUS_TONE: Partial<Record<OpportunityStatus, Tone>> = {
+  DETECTED: "red", REVIEWED: "red", AWAITING_APPROVAL: "red", FAILED: "red",
+  ANALYZING: "blue", APPLYING: "blue", MEASURING: "blue",
+  PROPOSED: "green", APPROVED: "green", APPLIED: "green", COMPLETED: "green",
+  DISMISSED: "rest", REJECTED: "rest",
+};
 
 export const TypeChip = ({ type }: { type: OpportunityType }) => <Chip tone="rest">{TYPE_LABEL[type]}</Chip>;
 export const OpportunityStatusChip = ({ status }: { status: OpportunityStatus }) => (
-  <Chip tone={STATUS_TONE[status] ?? "teal"}>{status.toLowerCase().replace(/_/g, " ")}</Chip>
+  <Chip tone={STATUS_TONE[status] ?? "green"}>{status.toLowerCase().replace(/_/g, " ")}</Chip>
 );
 
 export function Score({ value, large = false }: { value: number; large?: boolean }) {

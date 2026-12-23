@@ -51,7 +51,7 @@ export default function PagesDiscoveredPage() {
               role="tab"
               aria-selected={on}
               onClick={() => set({ bucket: b.key, reason: b.key === "blocked" ? filters.reason : undefined })}
-              className={`-mb-px cursor-pointer border-b-2 px-3 pb-2 text-[13px] ${on ? "border-ink font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
+              className={`-mb-px cursor-pointer border-b-2 px-3 pb-2 text-[13px] ${on ? "border-brand font-medium text-ink" : "border-transparent text-ink2 hover:text-ink"}`}
             >
               {b.label} <span className="font-mono text-[11.5px] text-ink3">{fmtInt(n)}</span>
             </button>
@@ -99,9 +99,9 @@ export default function PagesDiscoveredPage() {
 }
 
 function Indexability({ p, labels }: { p: AuditPageRow; labels: Record<string, string> }) {
-  if (p.bucket === "successful") return <span className="text-teal">Indexable</span>;
+  if (p.bucket === "successful") return <span className="text-green">Indexable</span>;
   if (p.bucket === "redirected") return <span className="text-ink2">Redirect{p.finalUrl ? <> → <ExternalUrl url={p.finalUrl} /></> : null}</span>;
-  if (p.bucket === "broken") return <span className="text-coral">Broken</span>;
+  if (p.bucket === "broken") return <span className="text-red">Broken</span>;
   return <span className="text-ink2">Not indexable: {p.reasons.map((r) => labels[r] ?? r).join(", ")}</span>;
 }
 

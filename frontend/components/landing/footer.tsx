@@ -8,7 +8,7 @@ export function Footer() {
     <footer className="border-t border-lp-line">
       <Container className="grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:py-20">
         <div>
-          <Wordmark size="lg" />
+          <Wordmark size="lg" accent="text-brand" />
           <p className="mt-5 max-w-[20rem] text-[15px] leading-relaxed text-lp-ink3">{FOOTER.tagline}</p>
         </div>
         {FOOTER.groups.map((g) => (

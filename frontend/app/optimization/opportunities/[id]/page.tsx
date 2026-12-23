@@ -139,7 +139,7 @@ function Why({ o }: { o: OpportunityDetail }) {
       <p className="mt-3 text-[12.5px] text-ink2"><span className="font-medium text-ink">{TYPE_LABEL[o.type]}:</span> {TYPE_HINT[o.type]}</p>
       <ul className="mt-3 space-y-1.5 text-[13px]">
         {primary.map((e, n) => (
-          <li key={n} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-coral" />{e.text}</li>
+          <li key={n} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-red" />{e.text}</li>
         ))}
       </ul>
       <p className="mt-4 text-[11.5px] text-ink3">
@@ -179,7 +179,7 @@ function ScoreCard({ o }: { o: OpportunityDetail }) {
 function Delta({ value, suffix = "%", invert = false }: { value: number | null; suffix?: string; invert?: boolean }) {
   if (value == null) return <span className="text-ink3">—</span>;
   const bad = invert ? value > 0 : value < 0;
-  return <span className={bad ? "text-coral" : "text-ink2"}>{value > 0 ? "+" : ""}{value.toFixed(1)}{suffix}</span>;
+  return <span className={bad ? "text-red" : "text-ink2"}>{value > 0 ? "+" : ""}{value.toFixed(1)}{suffix}</span>;
 }
 
 function Performance({ o }: { o: OpportunityDetail }) {
@@ -228,9 +228,9 @@ function PageCard({ o }: { o: OpportunityDetail }) {
         <dt className="text-ink3">URL</dt>
         <dd className="m-0 break-all font-mono text-[12px]">{pathOf(p.url)}</dd>
         <dt className="text-ink3">Title</dt>
-        <dd className="m-0">{p.title ?? <span className="text-coral">missing</span>}</dd>
+        <dd className="m-0">{p.title ?? <span className="text-red">missing</span>}</dd>
         <dt className="text-ink3">H1</dt>
-        <dd className="m-0">{p.h1 ?? <span className="text-coral">missing</span>}</dd>
+        <dd className="m-0">{p.h1 ?? <span className="text-red">missing</span>}</dd>
         <dt className="text-ink3">Words</dt>
         <dd className="m-0 font-mono">{p.wordCount != null ? fmtInt(p.wordCount) : "—"}</dd>
         <dt className="text-ink3">Status</dt>
@@ -276,7 +276,7 @@ function EvidenceCard({ evidence }: { evidence: Evidence[] }) {
               <tr key={n} className="align-top">
                 <td className="whitespace-nowrap px-[11px] py-2">
                   <span className="font-mono text-[11.5px]">{e.type}</span>
-                  {e.primary && <span className="ml-1.5"><Chip tone="coral">trigger</Chip></span>}
+                  {e.primary && <span className="ml-1.5"><Chip tone="red">trigger</Chip></span>}
                 </td>
                 <td className="px-[11px] py-2 text-right font-mono">{fmtEvidence(e, e.value)}</td>
                 <td className="px-[11px] py-2 text-right font-mono text-ink2">{fmtEvidence(e, e.previousValue)}</td>
@@ -338,16 +338,16 @@ function PageVersionCard({ r }: { r: ReviewPayload }) {
             <dt className="text-ink3">Crawled</dt>
             <dd className="m-0">{fmtDateTime(r.page.lastCrawledAt)}</dd>
             <dt className="text-ink3">Title</dt>
-            <dd className="m-0">{v.title ?? <span className="text-coral">missing</span>}</dd>
+            <dd className="m-0">{v.title ?? <span className="text-red">missing</span>}</dd>
             <dt className="text-ink3">Meta description</dt>
-            <dd className="m-0">{v.metaDescription ?? <span className="text-coral">missing</span>}</dd>
+            <dd className="m-0">{v.metaDescription ?? <span className="text-red">missing</span>}</dd>
             <dt className="text-ink3">Words</dt>
             <dd className="m-0 font-mono">{fmtInt(v.wordCount)}</dd>
             {r.analysis && (
               <>
                 <dt className="text-ink3">Analyzed version</dt>
                 <dd className="m-0 font-mono">
-                  v{r.analysis.pageVersionNo ?? "—"} {r.analysis.pageVersionId !== v.id && <Chip tone="coral">differs from current</Chip>}
+                  v{r.analysis.pageVersionNo ?? "—"} {r.analysis.pageVersionId !== v.id && <Chip tone="red">differs from current</Chip>}
                 </dd>
               </>
             )}

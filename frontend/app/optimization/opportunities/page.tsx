@@ -128,9 +128,9 @@ export default function OpportunitiesPage() {
 
 function RunBanner({ run }: { run: DetectionRun }) {
   if (run.status === "QUEUED" || run.status === "RUNNING") {
-    return <Banner tone="teal">Detecting opportunities{run.trigger === "GSC_SYNC" ? " after the Search Console sync" : ""}…</Banner>;
+    return <Banner tone="blue">Detecting opportunities{run.trigger === "GSC_SYNC" ? " after the Search Console sync" : ""}…</Banner>;
   }
-  if (run.status === "FAILED") return <Banner tone="coral">Last detection failed: {run.error ?? "unknown error"}</Banner>;
+  if (run.status === "FAILED") return <Banner tone="red">Last detection failed: {run.error ?? "unknown error"}</Banner>;
   return (
     <p className="text-[12px] text-ink3">
       Last detection {fmtDateTime(run.completedAt)} · {fmtInt(run.pagesEvaluated)} pages evaluated · {run.created} new, {run.updated} refreshed, {run.cleared} no longer detected
