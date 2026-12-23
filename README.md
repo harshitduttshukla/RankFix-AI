@@ -6,7 +6,7 @@ Design: [docs/DESIGN.md](docs/DESIGN.md) (original V1 design; the AI section pre
 ## Layout
 
 - `backend/`: Express, TypeScript, Prisma (PostgreSQL), BullMQ workers (Redis)
-- `frontend/`: Next.js, Tailwind, TanStack Query
+- Frontend: Next.js app in a separate repository, [rankfix_Ai_frontend](https://github.com/harshitduttshukla/rankfix_Ai_frontend)
 - `docker-compose.yml`: PostgreSQL (localhost:5433) and Redis (localhost:6380)
 
 ## Run locally
@@ -22,11 +22,9 @@ npx prisma migrate dev
 npm run dev                               # API on http://localhost:4000
 npm run worker                            # background jobs (GSC sync, website crawl, opportunity detection, AI analysis), separate terminal
 npx playwright install chromium           # once: browser for the JavaScript-rendering fallback
-
-cd ../frontend
-npm install
-npm run dev                               # App on http://localhost:3100 (proxies /api to :4000)
 ```
+
+For the web app, run the frontend repository ([rankfix_Ai_frontend](https://github.com/harshitduttshukla/rankfix_Ai_frontend)) with `npm run dev`. It serves http://localhost:3100 and proxies `/api` to :4000.
 
 The app starts without AI configured; analysis and drafting then return "not configured". Only the selected provider's key is needed.
 
@@ -56,7 +54,7 @@ A crawl of one website that reports technical SEO problems (broken pages, redire
 
 ### Run an audit locally
 
-1. Start Postgres/Redis, the API and the frontend as in [Run locally](#run-locally).
+1. Start Postgres/Redis, the API and the frontend (separate repository) as in [Run locally](#run-locally).
 2. Start the worker (`cd backend && npm run worker`). Audits run on the `site-audit` BullMQ queue, so nothing happens without it.
 3. For the speed test, install Chromium once: `npx playwright install chromium`.
 4. In the app, open **Site Audit**, choose a website and click **Run site audit**. To check one URL only, use **Audit one page**. **Crawl settings** stores per-website options: max pages, include/exclude patterns, robots.txt, desktop/mobile user agent, ignoring URL parameters and the speed sample.
@@ -140,7 +138,7 @@ pm2 start ecosystem.config.cjs && pm2 save      # rankfix-api and rankfix-worker
 Then:
 
 1. **nginx:** put `deploy/nginx-api.conf` in front of the API, with your API domain and a Let's Encrypt certificate.
-2. **Vercel:** import the repo with Root Directory `frontend`. Set `API_URL=https://<api domain>` (the `/api` rewrite proxies to it) and `NEXT_PUBLIC_SITE_URL=https://<app domain>`.
+2. **Vercel:** deploy the frontend repository ([rankfix_Ai_frontend](https://github.com/harshitduttshukla/rankfix_Ai_frontend)). Set `API_URL=https://<api domain>` (the `/api` rewrite proxies to it) and `NEXT_PUBLIC_SITE_URL=https://<app domain>`.
 3. **Google OAuth:** in Google Cloud Console, add `https://<app domain>/api/gsc/oauth/callback` as an authorised redirect URI.
 
 To update: `git pull && cd backend && npm ci && npx prisma generate && npm run build && npx prisma migrate deploy && pm2 reload ecosystem.config.cjs`.
