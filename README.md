@@ -123,6 +123,28 @@ The landing page has a URL field that runs a one-page audit for anyone, without 
 - **Limits:** `FREE_AUDIT_PER_IP_HOUR` (10), `FREE_AUDIT_MAX_QUEUE` (100) and a 6-per-minute burst limit. The same URL within `FREE_AUDIT_CACHE_MINUTES` (10) returns the existing report. Private and loopback addresses are refused.
 - **Try it from the command line:** the engine can run without the API. See `backend/test/free-audit.test.ts` for the pattern: `collectPage(url, {renderer})` then `buildReport(data)`.
 
+## Deploy (backend on a server with PM2, frontend on Vercel)
+
+The server needs Node.js 22.19 or newer, PM2 and Redis. Postgres is external (`DATABASE_URL`).
+
+```bash
+git clone https://github.com/harshitduttshukla/RankFix-AI.git rankfix && cd rankfix/backend
+cp ../deploy/env.production.example .env        # fill in every value
+npm ci
+npx playwright install --with-deps chromium     # browser for crawls, audits and the free SEO check
+npx prisma generate && npm run build
+npx prisma migrate deploy
+pm2 start ecosystem.config.cjs && pm2 save      # rankfix-api and rankfix-worker
+```
+
+Then:
+
+1. **nginx:** put `deploy/nginx-api.conf` in front of the API, with your API domain and a Let's Encrypt certificate.
+2. **Vercel:** import the repo with Root Directory `frontend`. Set `API_URL=https://<api domain>` (the `/api` rewrite proxies to it) and `NEXT_PUBLIC_SITE_URL=https://<app domain>`.
+3. **Google OAuth:** in Google Cloud Console, add `https://<app domain>/api/gsc/oauth/callback` as an authorised redirect URI.
+
+To update: `git pull && cd backend && npm ci && npx prisma generate && npm run build && npx prisma migrate deploy && pm2 reload ecosystem.config.cjs`.
+
 ## Reverse proxy and client IPs
 
 Rate limits (global, login/register, and per-project AI) key on `req.ip`. `req.ip` comes from `X-Forwarded-For` **only** when the request arrives from a peer listed in `TRUST_PROXY`:
