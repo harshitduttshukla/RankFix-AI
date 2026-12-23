@@ -8,7 +8,6 @@ import { sampleContext, validAnalysis, validRecommendations } from './ai-fixture
 
 const KEY = 'sk-or-v1-unit-test-secret-0123456789abcdef';
 const CFG: AIConfig = {
-  provider: 'openrouter',
   apiKey: KEY,
   baseUrl: 'https://openrouter.example/api/v1/',
   model: 'vendor/some-model',

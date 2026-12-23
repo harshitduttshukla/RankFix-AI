@@ -2,7 +2,6 @@ import { aiConfig, AINotConfiguredError, type AIConfig } from './ai.config.js';
 import { AIError, type AIUsage } from './ai.errors.js';
 import type { AIContext } from './ai-context.builder.js';
 import type { DraftOutput, OpportunityAnalysis, Recommendation, RecommendationSet } from './ai.schemas.js';
-import { GeminiProvider } from './gemini.provider.js';
 import { OpenRouterProvider } from './openrouter.provider.js';
 
 /*
@@ -31,14 +30,9 @@ export interface AIProvider {
 
 let current: AIProvider | null = null;
 
-/** The single place that maps AI_PROVIDER to an implementation. */
+/** OpenRouter is the only provider; the interface stays so tests can inject a fake. */
 export function createAIProvider(cfg: AIConfig): AIProvider {
-  switch (cfg.provider) {
-    case 'gemini':
-      return new GeminiProvider(cfg);
-    case 'openrouter':
-      return new OpenRouterProvider(cfg);
-  }
+  return new OpenRouterProvider(cfg);
 }
 
 /** Lazily builds the configured provider. */

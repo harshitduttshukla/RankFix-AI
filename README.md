@@ -1,7 +1,7 @@
 # RankFix AI
 
 Improves **existing** website pages using Google Search Console evidence and the pages' crawled content. AI drafts changes, and a person approves each one before anything changes.
-Design: [docs/DESIGN.md](docs/DESIGN.md) (original V1 design; the AI section predates the current OpenRouter/Gemini providers, see [docs/PHASE5_AI.md](docs/PHASE5_AI.md)) · Audit: [docs/audits/full-project-audit.md](docs/audits/full-project-audit.md)
+Design: [docs/DESIGN.md](docs/DESIGN.md) (original V1 design; the AI section predates the current OpenRouter provider, see [docs/PHASE5_AI.md](docs/PHASE5_AI.md)) · Audit: [docs/audits/full-project-audit.md](docs/audits/full-project-audit.md)
 
 ## Layout
 
@@ -16,7 +16,7 @@ docker compose up -d                      # Postgres :5433 (dev + test db), Redi
 
 cd backend
 cp .env.example .env                      # set JWT_ACCESS_SECRET, ENCRYPTION_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
-                                          # AI (optional): AI_PROVIDER (openrouter | gemini), its key (OPENROUTER_API_KEY or GEMINI_API_KEY), AI_MODEL
+                                          # AI (optional): OPENROUTER_API_KEY and AI_MODEL (an OpenRouter model ID)
 npm install
 npx prisma migrate dev
 npm run dev                               # API on http://localhost:4000
@@ -42,7 +42,7 @@ cd backend && npm test                    # Vitest + Supertest against the real 
 - [x] Phase 2: Google Search Console (OAuth, properties, sync jobs, performance)
 - [x] Phase 3: Website crawler (robots, sitemaps, SSRF-safe fetch, structured extraction, Playwright fallback, versions)
 - [x] Phase 4: Opportunity engine (deterministic signals, scoring, evidence, background detection): [docs](docs/PHASE4_OPPORTUNITIES.md)
-- [x] Phase 5: AI analysis, recommendations and validated drafts (OpenRouter or Gemini via `AIProvider`, structured output, grounding checks, background jobs): [docs](docs/PHASE5_AI.md)
+- [x] Phase 5: AI analysis, recommendations and validated drafts (OpenRouter via `AIProvider`, structured output, grounding checks, background jobs): [docs](docs/PHASE5_AI.md)
 - [x] Phase 6: Human approval (recommendation review, page-version-bound proposals, stale detection, internal-corpus originality check, audit): [docs](docs/PHASE6_REVIEW.md), [originality](docs/ORIGINALITY.md)
 - [x] Phase 7a: Apply-and-verify. The customer applies an approved change on their own site and clicks "I've applied this"; RankFix AI recrawls that one page, compares the field deterministically, and stores a pre-change Search Console baseline. **RankFix AI never writes to the website.**
 - [ ] Phase 7b: Automated publishing (Site Update API / CMS integrations): not available

@@ -13,8 +13,6 @@ export const REDACT_PATHS = [
   '*.updateSecret',
   '*.apiKey',
   '*.OPENROUTER_API_KEY',
-  '*.GEMINI_API_KEY',
-  '*.headers["x-goog-api-key"]',
   '*.headers["x-api-key"]',
   '*.headers.authorization',
   '*.headers.Authorization',

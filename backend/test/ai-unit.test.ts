@@ -16,7 +16,7 @@ const KEY = 'sk-or-v1-test-secret-key-0123456789';
 
 
 describe('configuration', () => {
-  const base = { AI_PROVIDER: 'openrouter' as const, GEMINI_API_KEY: undefined, OPENROUTER_BASE_URL: 'https://openrouter.ai/api/v1', AI_MAX_TOKENS: 16000, AI_TIMEOUT_MS: 60000, AI_MAX_RETRIES: 1, AI_REASONING_EFFORT: undefined, AI_OUTPUT_MODE: 'json_schema' as const };
+  const base = { OPENROUTER_BASE_URL: 'https://openrouter.ai/api/v1', AI_MAX_TOKENS: 16000, AI_TIMEOUT_MS: 60000, AI_MAX_RETRIES: 1, AI_REASONING_EFFORT: undefined, AI_OUTPUT_MODE: 'json_schema' as const };
 
   it('requires an OpenRouter key and a model, without echoing secrets', () => {
     expect(() => aiConfig({ ...base, OPENROUTER_API_KEY: undefined, AI_MODEL: 'anthropic/some-model' })).toThrow(/OPENROUTER_API_KEY/);

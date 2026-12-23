@@ -8,7 +8,6 @@ import { setAIProvider } from '../src/services/ai/ai.provider.js';
 import { buildAIContext, CONTEXT_LIMITS } from '../src/services/ai/ai-context.builder.js';
 import { runAIAnalysis } from '../src/services/ai/opportunity-analysis.service.js';
 import { startAIAnalysisWorker } from '../src/workers/ai-analysis.worker.js';
-import { GeminiProvider } from '../src/services/ai/gemini.provider.js';
 import { OpenRouterProvider } from '../src/services/ai/openrouter.provider.js';
 import { FakeAI, validAnalysis, validRecommendations } from './ai-fixtures.js';
 import { client, clientWithProject, resetDb } from './helpers.js';
@@ -309,29 +308,14 @@ describe('provider switch (AIProvider is the only boundary)', () => {
         }),
         { status: 200 },
       );
-    const cfg = { provider: 'openrouter' as const, apiKey: 'sk-or-v1-test-0123456789abcdef', baseUrl: 'https://openrouter.example/api/v1', model: 'vendor/model-x', maxTokens: 16000, timeoutMs: 5000, maxRetries: 0, outputMode: 'json_schema' as const, reasoningEffort: null };
+    const cfg = { apiKey: 'sk-or-v1-test-0123456789abcdef', baseUrl: 'https://openrouter.example/api/v1', model: 'vendor/model-x', maxTokens: 16000, timeoutMs: 5000, maxRetries: 0, outputMode: 'json_schema' as const, reasoningEffort: null };
     return new OpenRouterProvider(cfg, fetchImpl);
   }
 
-  /** Gemini with a mocked SDK: analysis call, then recommendation call. */
-  function geminiOverMockSdk() {
-    const bodies = [validAnalysis(), validRecommendations()];
-    let i = 0;
-    const models = {
-      generateContent: async () => ({
-        text: JSON.stringify(bodies[Math.min(i++, 1)]),
-        candidates: [{ finishReason: 'STOP' }],
-        usageMetadata: { promptTokenCount: 3000, candidatesTokenCount: 500, thoughtsTokenCount: 100 },
-      }),
-    };
-    const cfg = { provider: 'gemini' as const, apiKey: 'AIzaSyTest0123456789abcdef', baseUrl: '', model: 'gemini-model-x', maxTokens: 16000, timeoutMs: 5000, maxRetries: 0, outputMode: 'json_schema' as const, reasoningEffort: null };
-    return new GeminiProvider(cfg, models);
-  }
 
   it.each([
     ['FakeAI', () => new FakeAI(), 'fake', 'fake-model'],
     ['OpenRouterProvider', openRouterOverMockHttp, 'openrouter', 'vendor/model-x'],
-    ['GeminiProvider', geminiOverMockSdk, 'gemini', 'gemini-model-x'],
   ])('the unchanged Phase 5 pipeline completes with %s', async (_name, make, providerName, model) => {
     setAIProvider(make());
     const ctx = await seed();
