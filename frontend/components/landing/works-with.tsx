@@ -17,24 +17,24 @@ const ICONS: Record<string, ReactNode> = {
 export function WorksWith() {
   return (
     <section aria-label={WORKS_WITH.label} className="border-t border-lp-line">
-      <Container className="py-10">
-        <div className="grid items-center gap-8 lg:grid-cols-[140px_1fr]">
-          <p className="font-lp-mono text-[12px] uppercase tracking-[0.12em] text-lp-ink3">{WORKS_WITH.label}</p>
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">
+      <Container className="py-11 lg:py-12">
+        <div className="grid items-center gap-8 lg:grid-cols-[150px_1fr]">
+          <p className="lp-eyebrow">{WORKS_WITH.label}</p>
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-7 min-[480px]:grid-cols-2 lg:grid-cols-4">
             {WORKS_WITH.items.map((it) => (
-              <li key={it.name} className="flex items-center gap-3">
-                <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-lp-ink2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <li key={it.name} className="flex items-center gap-3.5">
+                <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0 text-lp-ink2" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {ICONS[it.icon]}
                 </svg>
                 <span>
-                  <span className="block text-[14px] text-lp-ink">{it.name}</span>
-                  <span className="block font-lp-mono text-[11px] text-lp-ink3">{it.note}</span>
+                  <span className="block text-[clamp(16px,1.25vw,19px)] font-[540] tracking-[-0.035em] text-lp-ink">{it.name}</span>
+                  <span className="mt-0.5 block font-lp-mono text-[11.5px] text-lp-ink3">{it.note}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="mt-8 text-[13px] text-lp-ink3 lg:pl-[172px]">{WORKS_WITH.footnote}</p>
+        <p className="mt-9 text-[14px] text-lp-ink3 lg:pl-[182px]">{WORKS_WITH.footnote}</p>
       </Container>
     </section>
   );

@@ -17,7 +17,7 @@ export function TimelineVisual({ kind }: { kind: string }) {
       );
     case "issues":
       return (
-        <div className="space-y-px overflow-hidden rounded-lg border border-lp-line text-[13px]">
+        <div className="space-y-px overflow-hidden rounded-xl border border-lp-line text-[13.5px]">
           <div className="flex justify-between bg-lp-raised px-4 py-2.5">
             <span className="text-lp-ink"><strong className="font-[550]">12 links</strong> broken internal links</span>
             <MonoLabel>Critical</MonoLabel>
@@ -38,14 +38,14 @@ export function TimelineVisual({ kind }: { kind: string }) {
       );
     case "gsc":
       return (
-        <div className="rounded-lg border border-lp-line bg-lp-panel p-5">
+        <div className="rounded-xl border border-lp-line bg-lp-panel p-6">
           <MonoLabel>Search Console · last 28 days</MonoLabel>
-          <p className="mt-2 font-lp-mono text-[14px] text-lp-ink">/pricing-guide</p>
+          <p className="mt-2 font-lp-mono text-[14.5px] font-[500] text-lp-ink">/pricing-guide</p>
           <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[["Position", "11.4"], ["Impressions", "8,420"], ["Clicks", "76"], ["CTR", "0.9%"]].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-[12px] text-lp-ink3">{k}</dt>
-                <dd className="font-lp-mono text-[22px] font-[350] text-lp-ink">{v}</dd>
+                <dd className="mt-0.5 text-[26px] font-[500] tabular-nums tracking-[-0.045em] text-lp-ink">{v}</dd>
               </div>
             ))}
           </dl>
@@ -56,7 +56,7 @@ export function TimelineVisual({ kind }: { kind: string }) {
       return <TitleDiff before="Pricing Guide | Acme" after="SEO Pricing Guide: What Agencies Charge per Month | Acme" />;
     case "approve":
       return (
-        <div className="rounded-lg border border-lp-line bg-lp-panel p-5 text-[13px]">
+        <div className="rounded-xl border border-lp-line bg-lp-panel p-6 text-[13px]">
           <TitleDiff before="Pricing Guide | Acme" after="SEO Pricing Guide: What Agencies Charge per Month | Acme" compact />
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <span className="rounded-md border border-lp-ink/50 px-3 py-1.5 text-lp-ink">✓ Approved by you</span>
@@ -70,7 +70,7 @@ export function TimelineVisual({ kind }: { kind: string }) {
       );
     case "measure":
       return (
-        <div className="rounded-lg border border-lp-line bg-lp-panel p-5">
+        <div className="rounded-xl border border-lp-line bg-lp-panel p-6">
           <MonoLabel>Clicks · 14 days before vs after</MonoLabel>
           <div className="mt-5 space-y-4">
             {[
@@ -96,14 +96,14 @@ export function TimelineVisual({ kind }: { kind: string }) {
 
 export function TitleDiff({ before, after, compact = false }: { before: string; after: string; compact?: boolean }) {
   return (
-    <div className={compact ? "space-y-2" : "space-y-3 rounded-lg border border-lp-line bg-lp-panel p-5"}>
+    <div className={compact ? "space-y-2" : "space-y-3 rounded-xl border border-lp-line bg-lp-panel p-6"}>
       <div>
         <MonoLabel>− current title</MonoLabel>
-        <p className="mt-1 text-[14px] text-lp-ink3 line-through decoration-lp-ink3/60">{before}</p>
+        <p className="mt-1 text-[15px] text-lp-ink3 line-through decoration-lp-ink3/60">{before}</p>
       </div>
       <div>
         <MonoLabel>+ suggested title</MonoLabel>
-        <p className="mt-1 text-[15px] text-lp-ink">{after}</p>
+        <p className="mt-1 text-[17px] font-[500] tracking-[-0.025em] text-lp-ink">{after}</p>
       </div>
       {!compact && <p className="text-[12.5px] text-lp-ink3">Grounded in 14 queries this page already ranks for.</p>}
     </div>

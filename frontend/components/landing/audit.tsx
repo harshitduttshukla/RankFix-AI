@@ -5,15 +5,15 @@ export function Audit() {
   const s = AUDIT.score;
   return (
     <Section id={AUDIT.id} labelledBy="audit-title">
-      <Container className="grid grid-cols-1 gap-14 py-24 sm:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+      <Container className="lp-lane grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-[7%]">
         <div data-reveal>
           <Eyebrow>{AUDIT.eyebrow}</Eyebrow>
           <Heading id="audit-title" className="mt-5">{AUDIT.title}</Heading>
           <Lead className="mt-5">{AUDIT.body}</Lead>
-          <ul className="mt-8 space-y-3">
+          <ul className="mt-9 border-t border-lp-line">
             {AUDIT.points.map((p) => (
-              <li key={p} className="flex gap-3 text-[15px] text-lp-ink2">
-                <span aria-hidden="true" className="mt-[11px] h-px w-3 shrink-0 bg-lp-ink3" />
+              <li key={p} className="flex gap-3.5 border-b border-lp-line py-3.5 text-[clamp(15px,1.1vw,17px)] tracking-[-0.015em] text-lp-ink2">
+                <span aria-hidden="true" className="mt-[0.72em] h-px w-3 shrink-0 bg-lp-ink3" />
                 {p}
               </li>
             ))}
@@ -26,7 +26,7 @@ export function Audit() {
               <ScoreDial from={s.from} to={s.to} />
               <div>
                 <MonoLabel>Site health</MonoLabel>
-                <p className="mt-1 text-[17px] text-lp-ink">{s.band}</p>
+                <p className="mt-1 text-[20px] font-[540] tracking-[-0.03em] text-lp-ink">{s.band}</p>
                 <p className="mt-1 font-lp-mono text-[13px] text-lp-ink2">
                   {s.from} → {s.to} <span className="text-lp-good">(+{s.to - s.from})</span>
                 </p>
@@ -35,8 +35,8 @@ export function Audit() {
             <ul className="divide-y divide-lp-line">
               {AUDIT.rows.map((r) => (
                 <li key={r.label} className="grid grid-cols-2 gap-x-4 gap-y-2 px-6 py-3.5 sm:grid-cols-[minmax(0,1fr)_100px_90px] sm:items-center sm:gap-4">
-                  <span className="col-span-2 text-[14px] text-lp-ink2 sm:col-span-1">
-                    <strong className="font-[550] text-lp-ink">{r.count}</strong> {r.label}
+                  <span className="col-span-2 text-[14.5px] text-lp-ink2 sm:col-span-1">
+                    <strong className="font-[600] text-lp-ink">{r.count}</strong> {r.label}
                   </span>
                   <Bars level={r.difficulty} label="Difficulty" />
                   <Bars level={r.impact} label="Impact" />
@@ -70,7 +70,7 @@ function ScoreDial({ from, to }: { from: number; to: number }) {
         <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-good" strokeWidth="5" strokeDasharray={arc(to)} />
         <circle cx="44" cy="44" r={r} stroke="currentColor" className="text-lp-ink" strokeWidth="5" strokeDasharray={arc(from)} />
       </g>
-      <text x="44" y="50" textAnchor="middle" className="fill-lp-ink" style={{ font: "300 22px var(--font-geist-mono)" }}>
+      <text x="44" y="50" textAnchor="middle" className="fill-lp-ink" style={{ font: "540 24px var(--font-geist)", letterSpacing: "-0.04em" }}>
         {to}
       </text>
     </svg>

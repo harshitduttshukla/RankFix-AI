@@ -1,26 +1,27 @@
 import { QueryFlowArt } from "./art";
 import { HERO } from "./landing-content";
 import { MotionFrame } from "./motion-frame";
-import { ArrowLink, Container, Eyebrow, Lead } from "./primitives";
+import { Container, Eyebrow, Lead, PrimaryLink } from "./primitives";
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden">
-      <Container className="grid grid-cols-1 items-center gap-12 pb-20 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:pb-28 lg:pt-24">
+      <Container className="grid grid-cols-1 items-center gap-14 pb-20 pt-12 sm:pt-20 lg:min-h-[min(820px,calc(100svh-76px))] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:gap-12 lg:pb-24 lg:pt-16">
         <div>
           <Eyebrow>{HERO.eyebrow}</Eyebrow>
-          <h1 id="hero-title" className="mt-6 text-[40px] font-[380] leading-[1.04] tracking-[-0.04em] text-lp-ink sm:text-[50px] lg:text-[54px]">
+          <h1 id="hero-title" className="lp-h1 mt-7">
             {HERO.line1}
             <br />
-            <em className="font-[340] italic text-lp-ink2">
+            <em className="italic">
               <NoBreakLastWord text={HERO.line2} />
             </em>
           </h1>
-          <Lead className="mt-7 max-w-[30rem]">{HERO.sub}</Lead>
-          <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <ArrowLink href={HERO.cta.href} size="lg">{HERO.cta.label}</ArrowLink>
-            <a href={HERO.secondary.href} className="text-[15px] text-lp-ink3 no-underline transition-colors hover:text-lp-ink">
+          <Lead className="mt-7 max-w-[29em]">{HERO.sub}</Lead>
+          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
+            <PrimaryLink href={HERO.cta.href}>{HERO.cta.label}</PrimaryLink>
+            <a href={HERO.secondary.href} className="group inline-flex items-center gap-1.5 text-[15.5px] font-[500] tracking-[-0.015em] text-lp-ink2 no-underline transition-colors hover:text-lp-ink">
               {HERO.secondary.label}
+              <span aria-hidden="true" className="inline-block transition-transform duration-200 group-hover:translate-y-0.5">↓</span>
             </a>
           </div>
         </div>

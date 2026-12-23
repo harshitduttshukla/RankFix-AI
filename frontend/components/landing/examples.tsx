@@ -1,16 +1,13 @@
 import { EXAMPLES } from "./landing-content";
 import { ExamplesTabs } from "./examples-tabs";
-import { Container, Eyebrow, Heading, Section } from "./primitives";
+import { Container, Section, SectionIntro } from "./primitives";
 
 export function Examples() {
   return (
     <Section labelledBy="examples-title">
-      <Container className="py-24 sm:py-28">
-        <div data-reveal>
-          <Eyebrow>{EXAMPLES.eyebrow}</Eyebrow>
-          <Heading id="examples-title" className="mt-5">{EXAMPLES.title}</Heading>
-        </div>
-        <div className="mt-12">
+      <Container className="lp-lane">
+        <SectionIntro eyebrow={EXAMPLES.eyebrow} title={EXAMPLES.title} titleId="examples-title" />
+        <div className="mt-12 lg:mt-16">
           <ExamplesTabs />
         </div>
       </Container>

@@ -7,7 +7,7 @@ export function Blog() {
   if (!BLOG.posts.length) return null;
   return (
     <Section labelledBy="blog-title">
-      <Container className="py-24 sm:py-28">
+      <Container className="lp-lane">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <Heading id="blog-title">{BLOG.title}</Heading>
           <ArrowLink href={BLOG.allPosts.href}>{BLOG.allPosts.label}</ArrowLink>
@@ -17,7 +17,7 @@ export function Blog() {
             <li key={p.href} className="bg-lp-bg">
               <Link href={p.href} className="group block h-full p-6 no-underline transition-colors hover:bg-lp-panel">
                 <MonoLabel>{p.date}</MonoLabel>
-                <h3 className="mt-4 text-[18px] font-[420] leading-snug tracking-[-0.02em] text-lp-ink">{p.title}</h3>
+                <h3 className="mt-4 text-[clamp(18px,1.4vw,22px)] font-[520] leading-[1.3] tracking-[-0.03em] text-lp-ink">{p.title}</h3>
                 <span aria-hidden="true" className="mt-6 inline-block text-lp-ink3 transition-transform group-hover:translate-x-0.5">↗</span>
               </Link>
             </li>

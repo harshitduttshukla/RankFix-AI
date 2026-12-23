@@ -34,9 +34,9 @@ export function MotionFrame({ children, name, className = "" }: { children: Reac
           type="button"
           onClick={() => setPaused(!isPaused)}
           aria-pressed={isPaused}
-          className="absolute bottom-0 right-0 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-lp-line bg-lp-bg/80 px-3 font-lp-mono text-[11.5px] text-lp-ink2 transition-colors hover:border-lp-ink/40 hover:text-lp-ink"
+          className="absolute bottom-0 right-0 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-lp-line bg-lp-bg/80 px-3.5 text-[13px] font-[500] tracking-[-0.01em] text-lp-ink2 backdrop-blur-sm transition-colors hover:border-lp-ink/40 hover:text-lp-ink"
         >
-          <span aria-hidden="true">{isPaused ? "▶" : "❚❚"}</span>
+          <span aria-hidden="true" className="text-[10px]">{isPaused ? "▶" : "❚❚"}</span>
           {isPaused ? "Play animation" : "Pause animation"}
           <span className="sr-only">: {name}</span>
         </button>

@@ -11,11 +11,11 @@ export function LogoMark({ className = "h-6 w-6" }: { className?: string }) {
   );
 }
 
-export function Wordmark({ className = "" }: { className?: string }) {
+export function Wordmark({ className = "", size = "md" }: { className?: string; size?: "md" | "lg" }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className || "text-lp-ink"}`}>
-      <LogoMark />
-      <span className="text-[16px] font-[500] tracking-[-0.03em]">
+    <span className={`inline-flex items-center ${size === "lg" ? "gap-2.5" : "gap-2"} ${className || "text-lp-ink"}`}>
+      <LogoMark className={size === "lg" ? "h-7 w-7" : "h-6 w-6"} />
+      <span className={`${size === "lg" ? "text-[20px]" : "text-[16.5px]"} font-[600] tracking-[-0.045em]`}>
         RankFix <span className="opacity-55">AI</span>
       </span>
     </span>

@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-paper: var(--paper);
@@ -45,9 +45,9 @@
   --rail: oklch(0.985 0.002 270);
   --hover: oklch(0.955 0.002 270);
   --active: oklch(0.935 0.003 270);
-  --ink: oklch(0.18 0.003 270);
-  --ink2: oklch(0.4 0.004 270);
-  --ink3: oklch(0.52 0.004 270);
+  --ink: oklch(0.17 0.003 270);
+  --ink2: oklch(0.38 0.004 270);
+  --ink3: oklch(0.5 0.004 270);
   --line: oklch(0.885 0.003 270);
   --line2: oklch(0.93 0.002 270);
   /* Status only (actions are monochrome): good = the landing page's one accent, bad = its warm red. */
@@ -70,16 +70,16 @@
 
 .dark {
   color-scheme: dark;
-  --paper: oklch(0.14 0.003 270);
-  --card: oklch(0.175 0.003 270);
-  --rail: oklch(0.155 0.003 270);
-  --hover: oklch(0.21 0.003 270);
-  --active: oklch(0.24 0.003 270);
-  --ink: oklch(0.96 0.002 270);
-  --ink2: oklch(0.78 0.004 270);
-  --ink3: oklch(0.64 0.004 270);
-  --line: oklch(0.29 0.003 270);
-  --line2: oklch(0.23 0.003 270);
+  --paper: oklch(0.13 0.002 270);
+  --card: oklch(0.165 0.002 270);
+  --rail: oklch(0.145 0.002 270);
+  --hover: oklch(0.2 0.003 270);
+  --active: oklch(0.235 0.003 270);
+  --ink: oklch(0.97 0.001 270);
+  --ink2: oklch(0.84 0.003 270);
+  --ink3: oklch(0.7 0.004 270);
+  --line: oklch(0.28 0.003 270);
+  --line2: oklch(0.22 0.003 270);
   --coral: oklch(0.72 0.12 30);
   --coral-bg: oklch(0.24 0.04 30);
   --coral-br: oklch(0.37 0.07 30);
@@ -87,7 +87,7 @@
   --teal-dark: oklch(0.82 0.1 180);
   --teal-bg: oklch(0.24 0.035 180);
   --teal-br: oklch(0.36 0.06 180);
-  --on-teal: oklch(0.14 0.003 270);
+  --on-teal: oklch(0.13 0.002 270);
   --amber: oklch(0.8 0.12 80);
   --amber-bg: oklch(0.25 0.04 80);
   --amber-br: oklch(0.39 0.07 80);
@@ -115,23 +115,29 @@
     @apply bg-paper text-ink font-sans;
     font-size: 14px;
     line-height: 1.5;
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1,
   h2,
   h3 {
     @apply font-sans font-semibold;
+    text-wrap: balance;
   }
   h1 {
-    font-size: 25px;
-    font-weight: 500;
-    letter-spacing: -0.03em;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
   }
   h2 {
     font-size: 17px;
+    letter-spacing: -0.02em;
   }
   h3 {
     font-size: 14.5px;
+    letter-spacing: -0.012em;
   }
   a {
     @apply text-ink underline decoration-line underline-offset-2 transition-colors hover:decoration-ink;
@@ -144,9 +150,10 @@
 
 /* ───────── RankFix AI marketing site (landing page). Monochrome; dark and light values below. ───────── */
 @theme inline {
-  --font-lp-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-lp-sans: var(--font-geist), system-ui, sans-serif;
   --font-lp-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-lp-bg: var(--lp-bg);
+  --color-lp-back: var(--lp-back);
   --color-lp-panel: var(--lp-panel);
   --color-lp-raised: var(--lp-raised);
   --color-lp-ink: var(--lp-ink);
@@ -162,32 +169,34 @@
 
 :root {
   --lp-bg: oklch(0.985 0.002 270);
-  --lp-panel: oklch(0.965 0.002 270);
-  --lp-raised: oklch(0.935 0.003 270);
-  --lp-ink: oklch(0.18 0.003 270);
-  --lp-ink2: oklch(0.38 0.004 270);
-  --lp-ink3: oklch(0.5 0.004 270);
-  --lp-line: oklch(0 0 0 / 0.11);
-  --lp-line2: oklch(0 0 0 / 0.065);
+  --lp-back: oklch(0.968 0.002 270);
+  --lp-panel: oklch(0.995 0.001 270);
+  --lp-raised: oklch(0.945 0.003 270);
+  --lp-ink: oklch(0.16 0.003 270);
+  --lp-ink2: oklch(0.36 0.004 270);
+  --lp-ink3: oklch(0.48 0.004 270);
+  --lp-line: oklch(0 0 0 / 0.1);
+  --lp-line2: oklch(0 0 0 / 0.06);
   --lp-track: oklch(0 0 0 / 0.15);
   --lp-good: oklch(0.5 0.1 180);
   --lp-bad: oklch(0.55 0.15 30);
-  --lp-window-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 30px 80px -30px oklch(0 0 0 / 0.22);
+  --lp-window-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04), 0 30px 80px -30px oklch(0 0 0 / 0.22);
 }
 
 .dark {
-  --lp-bg: oklch(0.14 0.003 270);
-  --lp-panel: oklch(0.175 0.003 270);
-  --lp-raised: oklch(0.21 0.003 270);
-  --lp-ink: oklch(0.96 0.002 270);
-  --lp-ink2: oklch(0.78 0.004 270);
-  --lp-ink3: oklch(0.64 0.004 270);
-  --lp-line: oklch(1 0 0 / 0.1);
-  --lp-line2: oklch(1 0 0 / 0.06);
+  --lp-bg: oklch(0.13 0.002 270);
+  --lp-back: oklch(0.163 0.002 270);
+  --lp-panel: oklch(0.185 0.002 270);
+  --lp-raised: oklch(0.225 0.003 270);
+  --lp-ink: oklch(0.972 0.001 270);
+  --lp-ink2: oklch(0.86 0.003 270);
+  --lp-ink3: oklch(0.73 0.004 270);
+  --lp-line: oklch(1 0 0 / 0.13);
+  --lp-line2: oklch(1 0 0 / 0.07);
   --lp-track: oklch(1 0 0 / 0.15);
   --lp-good: oklch(0.76 0.11 180);
   --lp-bad: oklch(0.72 0.12 30);
-  --lp-window-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 30px 80px -30px oklch(0 0 0 / 0.8);
+  --lp-window-shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 0 0 1px oklch(1 0 0 / 0.1), 0 30px 80px -30px oklch(0 0 0 / 0.9);
 }
 
 html:has(.lp-root) {
@@ -205,6 +214,93 @@ html:has(.lp-root) {
   }
   .lp-root a {
     color: inherit;
+  }
+}
+
+/* Landing type scale and layout, modelled on statefold.sh (Geist, tight tracking, fluid clamp() sizes) but one
+   step heavier so headlines read as confident rather than delicate. In a layer so utility classes can still override. */
+@layer components {
+  .lp-root {
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: -0.016em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .lp-wrap {
+    --lp-pad: max(20px, 6.4vw);
+    width: min(1380px, 100% - var(--lp-pad) * 2);
+    margin-inline: auto;
+  }
+  .lp-lane {
+    padding-block: clamp(84px, 8.5vw, 140px);
+  }
+  .lp-h1 {
+    font-size: clamp(40px, 5.1vw, 82px);
+    font-weight: 520;
+    line-height: 1;
+    letter-spacing: -0.056em;
+    text-wrap: balance;
+    color: var(--lp-ink);
+  }
+  .lp-h1 em {
+    font-weight: 420;
+    letter-spacing: -0.052em;
+    color: var(--lp-ink2);
+  }
+  .lp-h2 {
+    font-size: clamp(34px, 3.75vw, 60px);
+    font-weight: 520;
+    line-height: 1.06;
+    letter-spacing: -0.046em;
+    text-wrap: balance;
+    color: var(--lp-ink);
+  }
+  .lp-h2 em {
+    font-weight: 420;
+    color: var(--lp-ink2);
+  }
+  .lp-h3 {
+    font-size: clamp(20px, 1.6vw, 27px);
+    font-weight: 560;
+    line-height: 1.2;
+    letter-spacing: -0.032em;
+    color: var(--lp-ink);
+  }
+  .lp-lead {
+    font-size: clamp(17px, 1.3vw, 21px);
+    font-weight: 400;
+    line-height: 1.55;
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+    color: var(--lp-ink2);
+  }
+  .lp-body {
+    font-size: clamp(15px, 1.1vw, 17.5px);
+    line-height: 1.6;
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+    color: var(--lp-ink3);
+  }
+  .lp-eyebrow {
+    font-family: var(--font-lp-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lp-ink3);
+  }
+  /* Heading left, lead right (statefold's ".lead" row); stacks below lg. */
+  .lp-intro {
+    display: grid;
+    gap: 20px;
+    align-items: end;
+  }
+  @media (min-width: 1024px) {
+    .lp-intro {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+      column-gap: 8%;
+    }
   }
 }
 

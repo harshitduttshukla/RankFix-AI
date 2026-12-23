@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BLOG, NAV, SITE } from "./landing-content";
+import { BLOG, HERO, NAV, SITE } from "./landing-content";
 import { Wordmark } from "./logo";
 import { ThemeToggle } from "../theme-toggle";
 
-const link = "rounded-md px-3 py-2 text-[14px] text-lp-ink2 no-underline transition-colors hover:text-lp-ink";
+const link = "rounded-md px-3 py-2 text-[14.5px] font-[450] tracking-[-0.015em] text-lp-ink2 no-underline transition-colors hover:text-lp-ink";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -33,9 +33,9 @@ export function Header() {
         solid || open ? "border-lp-line bg-lp-bg/90 backdrop-blur-md" : "border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 sm:px-8">
+      <div className="lp-wrap flex h-16 items-center gap-6 md:h-[76px]">
         <Link href="/" className="no-underline" aria-label={`${SITE.name} home`}>
-          <Wordmark />
+          <Wordmark size="lg" />
         </Link>
         <nav aria-label="Main" className="mx-auto hidden md:block">
           <ul className="flex items-center gap-1">
@@ -54,7 +54,13 @@ export function Header() {
         </nav>
         <ThemeToggle className="ml-auto text-lp-ink2 transition-colors hover:bg-lp-raised hover:text-lp-ink md:ml-0" />
         <Link href="/login" className={`${link} hidden md:inline-flex`}>
-          Sign in <span aria-hidden="true" className="ml-1">↗</span>
+          Sign in
+        </Link>
+        <Link
+          href={HERO.cta.href}
+          className="hidden h-9 items-center rounded-full bg-lp-ink px-4 text-[14px] font-[560] tracking-[-0.015em] text-lp-bg no-underline transition-opacity hover:opacity-90 md:inline-flex"
+        >
+          {HERO.cta.label}
         </Link>
         <button
           type="button"
@@ -74,23 +80,28 @@ export function Header() {
         </button>
       </div>
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="border-t border-lp-line px-5 pb-6 pt-2 md:hidden">
+        <nav id="mobile-nav" aria-label="Main" className="lp-wrap border-t border-lp-line pb-6 pt-2 md:hidden">
           <ul className="flex flex-col">
             {nav.map((n) => (
               <li key={n.href}>
-                <a href={n.href} onClick={() => setOpen(false)} className="block border-b border-lp-line2 py-3.5 text-[17px] text-lp-ink no-underline">
+                <a href={n.href} onClick={() => setOpen(false)} className="block border-b border-lp-line2 py-3.5 text-[18px] font-[500] tracking-[-0.025em] text-lp-ink no-underline">
                   {n.label}
                 </a>
               </li>
             ))}
             <li>
-              <a href={SITE.docsUrl} target="_blank" rel="noopener noreferrer" className="block border-b border-lp-line2 py-3.5 text-[17px] text-lp-ink no-underline">
+              <a href={SITE.docsUrl} target="_blank" rel="noopener noreferrer" className="block border-b border-lp-line2 py-3.5 text-[18px] font-[500] tracking-[-0.025em] text-lp-ink no-underline">
                 Docs <span aria-hidden="true">↗</span>
               </a>
             </li>
             <li>
-              <Link href="/login" className="block py-3.5 text-[17px] text-lp-ink no-underline">
-                Sign in <span aria-hidden="true">↗</span>
+              <Link href="/login" className="block border-b border-lp-line2 py-3.5 text-[18px] font-[500] tracking-[-0.025em] text-lp-ink no-underline">
+                Sign in
+              </Link>
+            </li>
+            <li className="pt-5">
+              <Link href={HERO.cta.href} className="flex h-12 items-center justify-center rounded-full bg-lp-ink text-[16px] font-[560] text-lp-bg no-underline">
+                {HERO.cta.label}
               </Link>
             </li>
           </ul>
