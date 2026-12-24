@@ -1,4 +1,6 @@
 import { prisma } from '../../config/database.js';
+import { capFor, getEntitlements } from '../billing/entitlements.js';
+import { consumeUsage, oneOffKey } from '../billing/usage.js';
 import { enqueueGscSync } from '../../queues/gsc.queue.js';
 import { auditRepository } from '../../repositories/audit.repository.js';
 import { gscRepository } from '../../repositories/gsc.repository.js';
@@ -183,6 +185,16 @@ export const gscService = {
     if (!properties.length) {
       throw new AppError('VALIDATION_ERROR', 'No Search Console property is mapped to a website yet');
     }
+    const ent = await getEntitlements(tenant.organizationId);
+    const maxDays = capFor(ent, 'gsc_history_days');
+    if (input.days && input.days > maxDays) {
+      throw new AppError('PLAN_LIMIT_REACHED', `Your ${ent.plan.name} plan syncs up to ${maxDays} days of Search Console history`, { feature: 'gsc_history_days', limit: maxDays });
+    }
+    // A property already waiting or syncing absorbs the request (the queue de-duplicates it) and isn't counted again.
+    const billable = properties.filter((p) => p.syncStatus !== 'QUEUED' && p.syncStatus !== 'RUNNING').length;
+    if (billable) {
+      await prisma.$transaction((tx) => consumeUsage(tx, ent, 'gsc_syncs', { idempotencyKey: oneOffKey('gsc_sync'), amount: billable, refType: 'Project', refId: tenant.projectId }));
+    }
     const jobs = [];
     for (const p of properties) {
       const jobId = await enqueueGscSync({
@@ -190,6 +202,7 @@ export const gscService = {
         projectId: tenant.projectId,
         propertyId: p.id,
         days: input.days,
+        maxDays,
       });
       await gscRepository.setSyncState(p.id, { syncStatus: 'QUEUED', syncError: null });
       jobs.push({ propertyId: p.id, websiteId: p.websiteId, jobId });

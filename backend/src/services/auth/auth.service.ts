@@ -112,7 +112,7 @@ export const authService = {
     const user = await userRepository.findWithMemberships(userId);
     if (!user) throw new AppError('UNAUTHENTICATED', 'Not signed in');
     return {
-      user: { id: user.id, email: user.email, name: user.name },
+      user: { id: user.id, email: user.email, name: user.name, isPlatformAdmin: user.isPlatformAdmin },
       organizations: user.memberships.map((m) => ({ ...m.organization, role: m.role })),
     };
   },

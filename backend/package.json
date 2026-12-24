@@ -13,7 +13,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:generate": "prisma generate"
+    "prisma:generate": "prisma generate",
+    "billing:sync-plans": "tsx src/scripts/sync-razorpay-plans.ts",
+    "billing:link-plans": "tsx src/scripts/link-razorpay-plans.ts",
+    "billing:make-admin": "tsx src/scripts/make-admin.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -33,6 +36,7 @@
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "playwright": "^1.63.0",
+    "razorpay": "^2.9.9",
     "robots-parser": "^3.0.1",
     "undici": "^8.11.2",
     "zod": "^4.6.5"

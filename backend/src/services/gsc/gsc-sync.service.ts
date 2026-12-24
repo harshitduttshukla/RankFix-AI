@@ -13,6 +13,8 @@ export interface GscSyncJobData {
   propertyId: string;
   /** Explicit backfill length; otherwise incremental from lastSyncedDate (or initial window). */
   days?: number;
+  /** Plan ceiling on how far back one sync may fetch (gsc_history_days). Absent on jobs queued before billing. */
+  maxDays?: number;
 }
 
 const ROW_LIMIT = 25_000;
@@ -31,11 +33,13 @@ export async function runGscSync(data: GscSyncJobData, onProgress?: (pct: number
   if (property.connection.revokedAt) throw new SyncAbortedError('Search Console access was revoked. Reconnect to sync.');
 
   const end = latestFinalGscDate();
-  const start = data.days
-    ? addDays(end, -(data.days - 1))
+  const initialDays = Math.min(env.GSC_INITIAL_SYNC_DAYS, data.maxDays ?? Infinity);
+  const backfillDays = data.days ? Math.min(data.days, data.maxDays ?? Infinity) : undefined;
+  const start = backfillDays
+    ? addDays(end, -(backfillDays - 1))
     : property.lastSyncedDate
       ? addDays(utcDay(property.lastSyncedDate), -OVERLAP_DAYS)
-      : addDays(end, -(env.GSC_INITIAL_SYNC_DAYS - 1));
+      : addDays(end, -(initialDays - 1));
 
   await gscRepository.setSyncState(property.id, { syncStatus: 'RUNNING', syncError: null });
 

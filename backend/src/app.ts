@@ -10,6 +10,8 @@ import { csrfProtection } from './middleware/csrf.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { globalLimiter } from './middleware/rate-limit.middleware.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { billingController } from './controllers/billing.controller.js';
+import { adminBillingRoutes, billingRoutes } from './routes/billing.routes.js';
 import { gscOAuthRoutes, projectGscRoutes } from './routes/gsc.routes.js';
 import { optimizationRoutes } from './routes/optimization.routes.js';
 import { projectRoutes } from './routes/projects.routes.js';
@@ -36,6 +38,11 @@ export function createApp(opts: AppOptions = {}) {
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_ORIGIN, credentials: true }));
   app.use(pinoHttp({ logger, autoLogging: opts.httpLogging ?? env.NODE_ENV !== 'test' }));
+  // Payment webhooks: raw body for the signature check, so registered before the JSON parser. No cookies, no CSRF
+  // (server-to-server); authenticity comes from the HMAC signature alone.
+  // /api/billing/webhooks/razorpay is the URL configured in the Razorpay Dashboard (through the frontend's /api rewrite,
+  // which forwards the body unchanged); /api/billing/webhook is kept as an alias.
+  app.post(['/api/billing/webhooks/razorpay', '/api/billing/webhook'], globalLimiter, express.raw({ type: '*/*', limit: '1mb' }), billingController.webhook);
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
@@ -52,6 +59,8 @@ export function createApp(opts: AppOptions = {}) {
   app.use('/api/gsc', gscOAuthRoutes);
   app.use('/api/websites', websiteRoutes);
   app.use('/api/public', publicRoutes);
+  app.use('/api/billing', billingRoutes);
+  app.use('/api/admin/billing', adminBillingRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

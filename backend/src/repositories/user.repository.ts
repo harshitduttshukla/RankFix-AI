@@ -13,6 +13,7 @@ export const userRepository = {
         id: true,
         email: true,
         name: true,
+        isPlatformAdmin: true,
         memberships: { select: { role: true, organization: { select: { id: true, name: true } } } },
       },
     });

@@ -4,6 +4,7 @@ import { projectRepository } from '../../repositories/project.repository.js';
 import type { CreateProjectInput } from '../../schemas/project.schema.js';
 import { ROLE_RANK } from '../../types/tenant.js';
 import { AppError } from '../../utils/errors.js';
+import { enforceCountLimit, getEntitlements } from '../billing/entitlements.js';
 
 export const projectService = {
   list(userId: string) {
@@ -23,6 +24,8 @@ export const projectService = {
     }
     const orgId = organizationId;
     return prisma.$transaction(async (tx) => {
+      const ent = await getEntitlements(orgId, tx);
+      await enforceCountLimit(tx, ent, 'projects', () => tx.project.count({ where: { organizationId: orgId } }));
       const project = await projectRepository.create(orgId, input.name, tx);
       await auditRepository.record(
         { organizationId: orgId, projectId: project.id, actorUserId: userId, action: 'project.created', entityType: 'Project', entityId: project.id },
