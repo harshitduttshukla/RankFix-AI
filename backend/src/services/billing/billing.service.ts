@@ -11,6 +11,7 @@ import { currentSubscription, getEntitlements, resolveBillingOrganization } from
 import { addDays, addInterval } from './periods.js';
 import { paymentProvider } from './provider/index.js';
 import { ProviderError, type PaymentProvider, type ProviderPayment, type ProviderSubscription } from './provider/types.js';
+import { reconcileSubscription } from './subscription-reconcile.js';
 import { usageSummary } from './usage.js';
 
 /*
@@ -262,6 +263,11 @@ export async function applySubscriptionCharge(providerSubscriptionId: string, pa
     }
     const existing = await tx.payment.findUnique({ where: { provider_providerPaymentId: { provider: sub.provider ?? 'razorpay', providerPaymentId: payment.id } } });
     if (existing?.periodEnd && existing.subscriptionId === sub.id) return { status: 'active' as const, alreadyProcessed: true, cancel: [] };
+    if (existing && (existing.organizationId !== sub.organizationId || (existing.subscriptionId && existing.subscriptionId !== sub.id))) {
+      // One payment buys one period of one subscription: never move it to another subscription or organization.
+      await billingAudit(tx, { organizationId: sub.organizationId, action: 'payment.mismatch', entityType: 'Subscription', entityId: sub.id, after: { paymentId: payment.id, reason: 'payment_recorded_elsewhere' } });
+      return { status: 'mismatch' as const, cancel: [] };
+    }
 
     const start = providerSub?.currentStart ?? maxDate(now, sub.currentPeriodEnd);
     const end = providerSub?.currentEnd ?? addInterval(start, sub.interval ?? 'MONTH');
@@ -417,9 +423,9 @@ export const billingService = {
       const sub = await prisma.subscription.findUnique({ where: { providerSubscriptionId: input.razorpay_subscription_id } });
       if (!sub) throw notFound('Payment');
       await assertMember(userId, sub.organizationId);
-      if (sub.mode !== provider.mode || !provider.verifySubscriptionSignature(sub.providerSubscriptionId!, input.razorpay_payment_id, input.razorpay_signature)) {
-        await billingAudit(prisma, { actorUserId: userId, organizationId: sub.organizationId, action: 'payment.signature_invalid', entityType: 'Subscription', entityId: sub.id });
-        throw new AppError('PAYMENT_VERIFICATION_FAILED', 'We could not verify this payment.');
+      const modeOk = sub.mode === provider.mode;
+      if (!modeOk || !provider.verifySubscriptionSignature(sub.providerSubscriptionId!, input.razorpay_payment_id, input.razorpay_signature)) {
+        return subscriptionSignatureFailed(userId, sub, input, provider, modeOk);
       }
       let payment: ProviderPayment;
       let providerSub: ProviderSubscription;
@@ -572,6 +578,42 @@ export const billingService = {
     };
   },
 };
+
+/**
+ * The checkout signature for a subscription did not verify. The browser's claim is rejected and recorded (with the
+ * reason, never the signature). Razorpay is then asked directly, with our credentials and the subscription id we
+ * stored, whether this subscription has a captured charge; the plan activates only on that evidence, through the same
+ * checks the maintenance job uses. Nothing the browser sent is used to grant anything.
+ */
+async function subscriptionSignatureFailed(
+  userId: string,
+  sub: Subscription,
+  input: { razorpay_payment_id: string; razorpay_signature: string },
+  provider: PaymentProvider,
+  modeOk: boolean,
+): Promise<{ status: 'active'; subscriptionId: string }> {
+  let diagnosis: Record<string, unknown> = { paymentId: input.razorpay_payment_id, reason: modeOk ? 'signature_mismatch' : 'mode_mismatch' };
+  let outcome: Awaited<ReturnType<typeof reconcileSubscription>> | null = null;
+  if (modeOk) {
+    try {
+      outcome = await reconcileSubscription(sub, provider, { actorUserId: userId, auditRefusal: true });
+      const inv = outcome.plan.invoices.find((i) => i.paymentId === input.razorpay_payment_id);
+      diagnosis = {
+        ...diagnosis,
+        paymentOnThisSubscription: Boolean(inv),
+        // Which documented formula, if any, the signature was made with: tells a key problem from a formula problem.
+        signedAsInvoiceOrder: Boolean(inv?.orderId && provider.verifyOrderSignature(inv.orderId, input.razorpay_payment_id, input.razorpay_signature)),
+        reconciled: outcome.status,
+      };
+    } catch (err) {
+      diagnosis = { ...diagnosis, reconcileError: err instanceof Error ? err.message.slice(0, 200) : String(err) };
+    }
+  }
+  await billingAudit(prisma, { actorUserId: userId, organizationId: sub.organizationId, action: 'payment.signature_invalid', entityType: 'Subscription', entityId: sub.id, after: diagnosis as Prisma.InputJsonValue });
+  logger.warn({ subscriptionId: sub.id, ...diagnosis }, 'Subscription checkout signature did not verify');
+  if (outcome?.status === 'active') return { status: 'active', subscriptionId: sub.id };
+  throw new AppError('PAYMENT_VERIFICATION_FAILED', 'We could not verify this payment.');
+}
 
 /** Grace end for a failed automatic renewal: never shortens an existing grace. */
 export const graceFrom = (sub: Pick<Subscription, 'currentPeriodEnd' | 'graceUntil'>, now = new Date()) =>

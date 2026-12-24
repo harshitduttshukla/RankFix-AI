@@ -133,7 +133,9 @@ async function applyEvent(ev: ProviderWebhookEvent, provider: PaymentProvider): 
       const sub = await prisma.subscription.findUnique({ where: { providerSubscriptionId: ev.subscription.id } });
       if (!sub) return 'IGNORED';
       if (sub.status === 'INCOMPLETE') {
-        await prisma.subscription.update({ where: { id: sub.id }, data: { status: 'EXPIRED', endedAt: new Date(), endedReason: 'cancelled_before_payment', providerStatus: ev.subscription.status } });
+        const now = new Date();
+        // A period end is required once a purchase is no longer incomplete (Subscription_paid_has_price); it grants nothing.
+        await prisma.subscription.update({ where: { id: sub.id }, data: { status: 'EXPIRED', endedAt: now, currentPeriodEnd: sub.currentPeriodEnd ?? now, endedReason: 'cancelled_before_payment', providerStatus: ev.subscription.status } });
         return 'PROCESSED';
       }
       // No more charges. The period already paid for is honoured; the maintenance job expires it at the end.

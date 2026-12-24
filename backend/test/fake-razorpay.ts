@@ -1,7 +1,7 @@
 import type { BillingInterval, PaymentMode } from '@prisma/client';
 import { hmacSha256Hex } from '../src/services/billing/provider/hmac.js';
 import { RazorpayProvider } from '../src/services/billing/provider/razorpay.provider.js';
-import type { PaymentProvider, ProviderPayment, ProviderPlan, ProviderSubscription } from '../src/services/billing/provider/types.js';
+import type { PaymentProvider, ProviderInvoice, ProviderPayment, ProviderPlan, ProviderSubscription } from '../src/services/billing/provider/types.js';
 
 export const TEST_KEY_ID = 'rzp_test_fakekey123';
 export const TEST_KEY_SECRET = 'test_key_secret_123456';
@@ -21,6 +21,11 @@ export class FakeRazorpay implements PaymentProvider {
   payments = new Map<string, ProviderPayment>();
   subscriptions = new Map<string, ProviderSubscription>();
   plans: ProviderPlan[] = [];
+  invoices: ProviderInvoice[] = [];
+  /** Provider calls, to check pacing and that nothing was created or charged. */
+  calls: string[] = [];
+  /** Set to make the next provider read fail (e.g. 429). */
+  failNext: Error | null = null;
   cancelled: { id: string; atCycleEnd: boolean }[] = [];
   captures: string[] = [];
 
@@ -34,6 +39,7 @@ export class FakeRazorpay implements PaymentProvider {
     return { id };
   }
   async fetchPayment(paymentId: string) {
+    this.calls.push(`fetchPayment:${paymentId}`);
     const p = this.payments.get(paymentId);
     if (!p) throw new Error('payment not found');
     return { ...p };
@@ -60,12 +66,22 @@ export class FakeRazorpay implements PaymentProvider {
     return this.plans.find((p) => p.id === id) ?? null;
   }
   async createSubscription(input: { providerPlanId: string; notes: Record<string, string> }) {
-    const s: ProviderSubscription = { id: this.id('sub'), planId: input.providerPlanId, status: 'created', currentStart: null, currentEnd: null, notes: input.notes };
+    const s: ProviderSubscription = { id: this.id('sub'), planId: input.providerPlanId, status: 'created', currentStart: null, currentEnd: null, notes: input.notes, paidCount: 0 };
     this.subscriptions.set(s.id, s);
     return s;
   }
   async fetchSubscription(id: string) {
+    this.calls.push(`fetchSubscription:${id}`);
+    if (this.failNext) {
+      const e = this.failNext;
+      this.failNext = null;
+      throw e;
+    }
     return { ...this.subscriptions.get(id)! };
+  }
+  async fetchSubscriptionInvoices(id: string) {
+    this.calls.push(`fetchSubscriptionInvoices:${id}`);
+    return this.invoices.filter((i) => i.subscriptionId === id).map((i) => ({ ...i }));
   }
   async cancelSubscription(id: string, atCycleEnd: boolean) {
     this.cancelled.push({ id, atCycleEnd });
@@ -85,6 +101,22 @@ export class FakeRazorpay implements PaymentProvider {
   }
 
   // ── helpers for tests ──
+  /**
+   * What Razorpay records when it collects a subscription charge: a paid invoice for the cycle, its captured payment,
+   * and the subscription's paid count and current period. No webhook, no checkout callback.
+   */
+  chargeSubscription(subscriptionId: string, opts: { amountMinor: number; start: Date; end: Date; currency?: string; payment?: Partial<ProviderPayment>; invoiceAmountMinor?: number }) {
+    const invoiceId = this.id('inv');
+    const payment = this.addPayment({ amountMinor: opts.amountMinor, currency: opts.currency ?? 'INR', invoiceId, orderId: this.id('order'), createdAt: opts.start, ...opts.payment });
+    this.invoices.push({
+      id: invoiceId, subscriptionId, paymentId: payment.id, orderId: payment.orderId, status: 'paid', amountMinor: opts.invoiceAmountMinor ?? opts.amountMinor,
+      amountPaidMinor: opts.invoiceAmountMinor ?? opts.amountMinor, currency: opts.currency ?? 'INR', billingStart: opts.start, billingEnd: opts.end, paidAt: opts.start,
+    });
+    const s = this.subscriptions.get(subscriptionId)!;
+    this.subscriptions.set(subscriptionId, { ...s, status: 'active', currentStart: opts.start, currentEnd: opts.end, paidCount: (s.paidCount ?? 0) + 1 });
+    return { invoiceId, payment };
+  }
+
   addPayment(p: Partial<ProviderPayment> & { orderId?: string | null; amountMinor: number }) {
     const payment: ProviderPayment = { id: this.id('pay'), invoiceId: null, currency: 'INR', status: 'captured', method: 'upi', amountRefundedMinor: 0, errorDescription: null, createdAt: new Date(), orderId: null, ...p };
     this.payments.set(payment.id, payment);

@@ -27,6 +27,23 @@ export interface ProviderSubscription {
   currentStart: Date | null;
   currentEnd: Date | null;
   notes: Record<string, string>;
+  /** Charges Razorpay has collected on this subscription (absent in webhook payloads that omit it). */
+  paidCount?: number;
+}
+
+/** One billing cycle of a subscription, as the provider records it. */
+export interface ProviderInvoice {
+  id: string;
+  subscriptionId: string | null;
+  paymentId: string | null;
+  orderId: string | null;
+  status: string; // draft, issued, partially_paid, paid, cancelled, expired, deleted
+  amountMinor: number;
+  amountPaidMinor: number;
+  currency: string;
+  billingStart: Date | null;
+  billingEnd: Date | null;
+  paidAt: Date | null;
 }
 
 export interface ProviderRefund {
@@ -76,6 +93,8 @@ export interface PaymentProvider {
   createSubscription(input: { providerPlanId: string; totalCount: number; notes: Record<string, string> }): Promise<ProviderSubscription>;
   fetchSubscription(subscriptionId: string): Promise<ProviderSubscription>;
   cancelSubscription(subscriptionId: string, atCycleEnd: boolean): Promise<ProviderSubscription>;
+  /** Every invoice of a subscription (one per billing cycle), read-only. */
+  fetchSubscriptionInvoices(subscriptionId: string): Promise<ProviderInvoice[]>;
   /** Checkout signature for a one-time order. */
   verifyOrderSignature(orderId: string, paymentId: string, signature: string): boolean;
   /** Checkout signature for a subscription's authorization payment. */

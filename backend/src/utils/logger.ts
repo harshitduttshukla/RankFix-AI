@@ -16,6 +16,10 @@ export const REDACT_PATHS = [
   '*.headers["x-api-key"]',
   '*.headers.authorization',
   '*.headers.Authorization',
+  // Payment signatures: the webhook header (logged by pino-http) and checkout fields, wherever they appear.
+  'req.headers["x-razorpay-signature"]',
+  '*.razorpay_signature',
+  '*.signature',
 ];
 
 const options: LoggerOptions = {

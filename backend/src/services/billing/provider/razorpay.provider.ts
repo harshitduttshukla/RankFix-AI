@@ -1,11 +1,12 @@
 import Razorpay from 'razorpay';
 import type { BillingInterval, PaymentMode } from '@prisma/client';
 import { hmacSha256Hex, redactPayload, signatureMatches } from './hmac.js';
-import { ProviderError, type PaymentProvider, type ProviderPayment, type ProviderPlan, type ProviderRefund, type ProviderSubscription, type ProviderWebhookEvent } from './types.js';
+import { ProviderError, type PaymentProvider, type ProviderPayment, type ProviderPlan, type ProviderInvoice, type ProviderRefund, type ProviderSubscription, type ProviderWebhookEvent } from './types.js';
 
 /* Razorpay entities as the API returns them (only the fields we read). Timestamps are Unix seconds. */
 interface RzpPayment { id: string; order_id?: string | null; invoice_id?: string | null; amount: number | string; currency: string; status: string; method?: string | null; amount_refunded?: number | string | null; error_description?: string | null; created_at: number }
-interface RzpSubscription { id: string; plan_id: string; status: string; current_start?: number | null; current_end?: number | null; notes?: Record<string, string> | unknown[] | null }
+interface RzpSubscription { id: string; plan_id: string; status: string; current_start?: number | null; current_end?: number | null; paid_count?: number | null; notes?: Record<string, string> | unknown[] | null }
+interface RzpInvoice { id: string; subscription_id?: string | null; payment_id?: string | null; order_id?: string | null; status: string; amount: number | string; amount_paid?: number | string | null; currency: string; billing_start?: number | null; billing_end?: number | null; paid_at?: number | null }
 interface RzpRefund { id: string; payment_id: string; amount: number | string; currency: string; status: string; created_at: number }
 interface RzpPlan { id: string; period: string; interval: number; item: { name?: string; amount: number | string; currency: string }; notes?: Record<string, string> | unknown[] | null }
 const mapPlan = (p: RzpPlan): ProviderPlan => ({ id: p.id, name: p.item.name, period: p.period, interval: Number(p.interval), amountMinor: Number(p.item.amount), currency: p.item.currency, notes: notesOf(p.notes) });
@@ -34,6 +35,21 @@ export const mapSubscription = (s: RzpSubscription): ProviderSubscription => ({
   currentStart: toDate(s.current_start),
   currentEnd: toDate(s.current_end),
   notes: notesOf(s.notes),
+  ...(typeof s.paid_count === 'number' ? { paidCount: s.paid_count } : {}),
+});
+
+const mapInvoice = (i: RzpInvoice): ProviderInvoice => ({
+  id: i.id,
+  subscriptionId: i.subscription_id ?? null,
+  paymentId: i.payment_id ?? null,
+  orderId: i.order_id ?? null,
+  status: i.status,
+  amountMinor: Number(i.amount),
+  amountPaidMinor: Number(i.amount_paid ?? 0),
+  currency: i.currency,
+  billingStart: toDate(i.billing_start),
+  billingEnd: toDate(i.billing_end),
+  paidAt: toDate(i.paid_at),
 });
 
 const mapRefund = (r: RzpRefund): ProviderRefund => ({
@@ -159,6 +175,19 @@ export class RazorpayProvider implements PaymentProvider {
   async cancelSubscription(subscriptionId: string, atCycleEnd: boolean) {
     try {
       return mapSubscription((await this.client.subscriptions.cancel(subscriptionId, atCycleEnd)) as unknown as RzpSubscription);
+    } catch (err) {
+      wrap(err);
+    }
+  }
+
+  async fetchSubscriptionInvoices(subscriptionId: string): Promise<ProviderInvoice[]> {
+    const out: ProviderInvoice[] = [];
+    try {
+      for (let skip = 0; ; skip += 100) {
+        const page = (await this.client.invoices.all({ subscription_id: subscriptionId, count: 100, skip } as Parameters<Razorpay['invoices']['all']>[0])) as unknown as { items: RzpInvoice[] };
+        out.push(...page.items.map(mapInvoice));
+        if (page.items.length < 100) return out;
+      }
     } catch (err) {
       wrap(err);
     }

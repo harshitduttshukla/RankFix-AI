@@ -78,6 +78,7 @@ services/billing/
   billing.service.ts checkout, verification, fulfilment, cancel/resume/change plan, receipts
   webhook.service.ts webhook intake, idempotency, event handling, retries
   maintenance.ts     expiry, grace, abandoned checkouts, reconciliation, webhook retries (every 10 min)
+  subscription-reconcile.ts  recovers automatic-renewal charges whose checkout callback and webhook were both missed
   admin.service.ts   admin changes (audited) and read-only reports
   provider/          PaymentProvider interface + Razorpay implementation (official SDK), HMAC helpers
 ```
@@ -195,6 +196,32 @@ Admin (platform admins only; everyone else gets 404): `/api/admin/billing`, plus
 7. Fulfilment locks the order row (`FOR UPDATE`) and the organization (advisory lock). Verify, webhook and reconciliation can all arrive for the same payment, but the plan is granted exactly once.
 
 Webhooks confirm the same payment independently, so a closed browser does not lose a purchase. A reconciliation job checks unpaid orders between 10 minutes and 3 days old with Razorpay.
+
+### Subscription reconciliation
+
+If the checkout callback fails and the webhook is lost or rejected, Razorpay still holds the charge. The maintenance job (every 10 minutes) asks Razorpay about:
+- incomplete subscription checkouts older than 2 minutes, before any is marked abandoned (an incomplete checkout is abandoned after 24 hours only once Razorpay confirms it unpaid);
+- automatic renewals whose period ended more than 15 minutes ago without a recorded charge, before they are marked past due or expired.
+
+A charge is applied only when every check passes:
+- same provider and payment mode;
+- the subscription's notes name this organization and price;
+- its Razorpay plan is the one linked to the price;
+- the invoice belongs to this subscription and is paid in full;
+- the payment is captured, has nothing refunded, and matches the amount and currency exactly;
+- the payment is not already recorded anywhere.
+
+"Active at Razorpay" alone grants nothing. Charges go through `applySubscriptionCharge()`, the row-locked, idempotent path the webhook uses, with the invoice's own billing period, so the period never moves backwards. Each run checks at most 25 subscriptions of each kind, oldest first, 250 ms apart, and stops at a 429.
+
+When the checkout signature for a subscription does not verify, the request is still refused and recorded (`payment.signature_invalid`, with the reason but never the signature). The backend then runs the same reconciliation for that subscription, using our own key and the subscription id we stored. If Razorpay shows a verified captured charge, the plan activates. Nothing the browser sent is used to grant anything.
+
+One subscription, by hand (a dry run unless `--apply` is given; it never creates anything at Razorpay):
+
+```bash
+cd backend
+npm run billing:reconcile-subscription -- sub_XXXXXXXX           # shows the database, Razorpay, every check and the exact changes
+npm run billing:reconcile-subscription -- sub_XXXXXXXX --apply   # applies them through the same verified path
+```
 
 ## 10. Razorpay setup (Test Mode)
 
@@ -395,6 +422,18 @@ Run: `cd backend && npx vitest run`.
   - forged checkout responses and webhooks
   - Free limits
   - subscription cancellation
+- `test/billing-reconcile.test.ts` (17 tests) covers:
+  - missed first charges and renewals recovered without checkout or webhook
+  - abandonment only after Razorpay confirms an unpaid checkout
+  - "active at Razorpay" alone granting nothing
+  - wrong amount, currency, partial invoice, refunded or uncaptured payments
+  - invalid checkout signatures
+  - cross-tenant access, test/live isolation, payments recorded elsewhere
+  - out-of-order cycles
+  - concurrent verify, webhook and reconciliation
+  - provider errors and rate limits
+  - raw-body webhook signatures
+  - signatures kept out of logs
 - `test/billing-unit.test.ts` covers:
   - month-end period arithmetic
   - Razorpay signature formulas
@@ -408,7 +447,8 @@ Run: `cd backend && npx vitest run`.
 | Symptom | Check |
 |---|---|
 | "Paid plans are not on sale yet" | `BILLING_ENABLED`, all three Razorpay values, key prefix matches `PAYMENT_MODE`; restart |
-| Paid but plan not active | Admin → Webhooks (failed events and their error), Admin → Payments; reconciliation runs every 10 min; is the worker running? |
+| Paid but plan not active | Admin → Webhooks (failed events and their error), Admin → Payments; reconciliation runs every 10 min (is the worker running?); for one subscription, `npm run billing:reconcile-subscription -- sub_… ` shows why |
+| "We could not verify this payment" after a subscription checkout | the audit log entry `payment.signature_invalid` records the reason; the plan still activates if Razorpay holds a verified charge (immediately, or on the next maintenance run) |
 | Webhook 403 "Missing CSRF token" | the deployed API is an old version without the billing routes: deploy, then restart |
 | create-subscription says automatic renewal is not set up | run `npm run billing:link-plans -- --apply` on that server's database |
 | Webhook 503 | payments are not configured on the server (Razorpay retries later) |
