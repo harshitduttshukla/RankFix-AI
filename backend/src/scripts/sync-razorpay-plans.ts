@@ -1,6 +1,7 @@
 /*
  * Creates the Razorpay recurring plans for every active paid price and records their ids (automatic renewal only).
  * Idempotent: a plan already recorded, or found at Razorpay with our rankfix_price_id note, is reused, never duplicated.
+ * A price with a plan configured in RAZORPAY_<PLAN>_<INTERVAL>_PLAN_ID is never created here: use billing:link-plans.
  *
  *   npm run billing:sync-plans            # uses PAYMENT_MODE (test by default)
  *   npm run billing:sync-plans -- --live  # required as well when PAYMENT_MODE=live
@@ -9,6 +10,7 @@
 import { prisma } from '../config/database.js';
 import { env } from '../config/env.js';
 import { billingStatus } from '../services/billing/config.js';
+import { configuredPlanId } from '../services/billing/plan-links.js';
 import { paymentProvider } from '../services/billing/provider/index.js';
 
 const args = new Set(process.argv.slice(2));
@@ -27,6 +29,11 @@ async function main() {
     const label = `${price.plan.name} ${price.interval === 'YEAR' ? 'yearly' : 'monthly'} v${price.version} (₹${price.amountMinor / 100})`;
     if (price.providerRefs.some((r) => r.provider === provider.name && r.mode === provider.mode)) {
       console.log(`  ✓ ${label}: already mapped`);
+      continue;
+    }
+    const configured = configuredPlanId(price.planId, price.interval);
+    if (configured?.id) {
+      console.log(`  ! ${label}: ${configured.envName} is set; not creating a plan. Run npm run billing:link-plans -- --apply`);
       continue;
     }
     const period = price.interval === 'YEAR' ? 'yearly' : 'monthly';

@@ -4,6 +4,7 @@ import type { Db } from '../../repositories/types.js';
 import { ROLE_RANK } from '../../types/tenant.js';
 import { AppError } from '../../utils/errors.js';
 import { effectiveLimit, featureUsable, FREE_PLAN_ID, loadPlan, type FeatureKey } from './catalog.js';
+import { paymentMode } from './config.js';
 
 export interface FeatureEntitlement {
   key: string;
@@ -31,7 +32,9 @@ export interface Entitlements {
  */
 export async function currentSubscription(organizationId: string, db: Db = prisma, now = new Date()) {
   const sub = await db.subscription.findFirst({
-    where: { organizationId, status: { in: ['ACTIVE', 'PAST_DUE'] } },
+    // A purchase counts only in the payment mode it was made in: a Test Mode subscription never grants paid access
+    // on a server running in live mode (or the reverse). Complimentary plans carry no payment mode.
+    where: { organizationId, status: { in: ['ACTIVE', 'PAST_DUE'] }, OR: [{ source: 'PROMO' }, { mode: paymentMode() }] },
     orderBy: { createdAt: 'desc' },
   });
   if (!sub) return null;

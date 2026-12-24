@@ -40,7 +40,9 @@ export function createApp(opts: AppOptions = {}) {
   app.use(pinoHttp({ logger, autoLogging: opts.httpLogging ?? env.NODE_ENV !== 'test' }));
   // Payment webhooks: raw body for the signature check, so registered before the JSON parser. No cookies, no CSRF
   // (server-to-server); authenticity comes from the HMAC signature alone.
-  app.post('/api/billing/webhook', globalLimiter, express.raw({ type: '*/*', limit: '1mb' }), billingController.webhook);
+  // /api/billing/webhooks/razorpay is the URL configured in the Razorpay Dashboard (through the frontend's /api rewrite,
+  // which forwards the body unchanged); /api/billing/webhook is kept as an alias.
+  app.post(['/api/billing/webhooks/razorpay', '/api/billing/webhook'], globalLimiter, express.raw({ type: '*/*', limit: '1mb' }), billingController.webhook);
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 

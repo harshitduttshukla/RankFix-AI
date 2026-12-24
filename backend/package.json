@@ -15,6 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "billing:sync-plans": "tsx src/scripts/sync-razorpay-plans.ts",
+    "billing:link-plans": "tsx src/scripts/link-razorpay-plans.ts",
     "billing:make-admin": "tsx src/scripts/make-admin.ts"
   },
   "dependencies": {

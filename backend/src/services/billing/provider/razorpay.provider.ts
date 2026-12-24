@@ -7,7 +7,8 @@ import { ProviderError, type PaymentProvider, type ProviderPayment, type Provide
 interface RzpPayment { id: string; order_id?: string | null; invoice_id?: string | null; amount: number | string; currency: string; status: string; method?: string | null; amount_refunded?: number | string | null; error_description?: string | null; created_at: number }
 interface RzpSubscription { id: string; plan_id: string; status: string; current_start?: number | null; current_end?: number | null; notes?: Record<string, string> | unknown[] | null }
 interface RzpRefund { id: string; payment_id: string; amount: number | string; currency: string; status: string; created_at: number }
-interface RzpPlan { id: string; period: string; interval: number; item: { amount: number | string; currency: string }; notes?: Record<string, string> | unknown[] | null }
+interface RzpPlan { id: string; period: string; interval: number; item: { name?: string; amount: number | string; currency: string }; notes?: Record<string, string> | unknown[] | null }
+const mapPlan = (p: RzpPlan): ProviderPlan => ({ id: p.id, name: p.item.name, period: p.period, interval: Number(p.interval), amountMinor: Number(p.item.amount), currency: p.item.currency, notes: notesOf(p.notes) });
 
 const toDate = (s?: number | null) => (s ? new Date(s * 1000) : null);
 const notesOf = (n: unknown): Record<string, string> => (n && typeof n === 'object' && !Array.isArray(n) ? (n as Record<string, string>) : {});
@@ -115,12 +116,22 @@ export class RazorpayProvider implements PaymentProvider {
     }
   }
 
+  async fetchPlan(id: string): Promise<ProviderPlan | null> {
+    try {
+      return mapPlan((await this.client.plans.fetch(id)) as unknown as RzpPlan);
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode;
+      if (status === 400 || status === 404) return null; // Razorpay answers 400 "The id provided does not exist"
+      wrap(err);
+    }
+  }
+
   async listPlans(): Promise<ProviderPlan[]> {
     const out: ProviderPlan[] = [];
     try {
       for (let skip = 0; ; skip += 100) {
         const page = (await this.client.plans.all({ count: 100, skip })) as unknown as { items: RzpPlan[] };
-        out.push(...page.items.map((p) => ({ id: p.id, period: p.period, interval: p.interval, amountMinor: Number(p.item.amount), currency: p.item.currency, notes: notesOf(p.notes) })));
+        out.push(...page.items.map(mapPlan));
         if (page.items.length < 100) return out;
       }
     } catch (err) {

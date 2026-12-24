@@ -208,7 +208,7 @@ Webhooks confirm the same payment independently, so a closed browser does not lo
    RAZORPAY_WEBHOOK_SECRET=…        # any long random string; the same value goes into the dashboard
    ```
 3. Webhook (Dashboard → Webhooks → Add):
-   - **URL** points straight at the API, not at the Vercel frontend: `https://rankapi.tesoap.com/api/billing/webhook`
+   - **URL:** `https://rankfix.vrumo.in/api/billing/webhooks/razorpay`. The frontend's `/api` rewrite forwards the body byte-for-byte to the API. The API also accepts the same path directly (`https://rankapi.tesoap.com/api/billing/webhooks/razorpay`) and the older `/api/billing/webhook`.
    - **Secret** is the same as `RAZORPAY_WEBHOOK_SECRET`.
    - **Events:**
      - `payment.authorized`, `payment.captured`, `payment.failed`
@@ -218,11 +218,15 @@ Webhooks confirm the same payment independently, so a closed browser does not lo
 4. Restart the API and worker: `pm2 restart rankfix-api rankfix-worker`.
 5. Test cards: Mastercard `5104 0600 0000 0008` or Visa `4718 6091 0820 4366`, any future expiry, any CVV. Test UPI: `success@razorpay`.
 
-**Automatic renewal (optional):**
+**Automatic renewal (Razorpay Subscriptions):**
 
-1. Ask Razorpay to enable the Subscriptions product. Without it, the API answers "requested URL was not found".
-2. Run `cd backend && npm run billing:sync-plans -- --dry-run`, then run it again without `--dry-run`. This creates one Razorpay plan per active price. It is idempotent: plans are matched by `notes.rankfix_price_id`.
-3. Set `RAZORPAY_SUBSCRIPTIONS_ENABLED=true` and restart.
+1. The Subscriptions product must be enabled on the account. Without it, the API answers "requested URL was not found".
+2. Create one plan per paid price in the dashboard: 6 plans, period monthly or yearly, interval 1, INR, amount exactly the price. Put their ids in `RAZORPAY_BASIC_MONTHLY_PLAN_ID` … `RAZORPAY_AGENCY_YEARLY_PLAN_ID`.
+3. Run `cd backend && npm run billing:link-plans`. It fetches each plan from Razorpay (read-only) and checks the amount, currency, period and interval against the database price.
+4. Run `npm run billing:link-plans -- --apply` to record the matching plans. This has to be done once per database (local, server) and again after a price change.
+5. Set `RAZORPAY_SUBSCRIPTIONS_ENABLED=true` and restart.
+
+`npm run billing:sync-plans` creates plans through the API instead. It skips any price whose `RAZORPAY_*_PLAN_ID` is set, so it can't duplicate dashboard plans.
 
 If keys are missing, or the key prefix doesn't match `PAYMENT_MODE`, checkout stays off and customers see "Paid plans are not on sale yet. Everything on the Free plan keeps working." Free keeps working.
 
@@ -238,6 +242,9 @@ If keys are missing, or the key prefix doesn't match `PAYMENT_MODE`, checkout st
 | `subscription.cancelled`, `completed` | ends at period end (or expires if it never started) |
 | `refund.*` | record the refund; a full refund can end access |
 
+- **Signature.** HMAC-SHA256 of the raw request bytes with `RAZORPAY_WEBHOOK_SECRET`, compared in constant time before the body is parsed. A body re-serialised by a proxy fails the check.
+- **Acknowledgement.** An event that can never be applied, such as an amount mismatch or an unknown order, is stored as FAILED with the reason and answered 200, so Razorpay doesn't retry it forever or disable the webhook. Nothing is granted.
+- **Refund order.** A late `refund.created` never undoes a refund already marked processed or failed.
 - **Idempotent.** Each event id is stored once. Repeats are acknowledged without re-processing.
 - **Out-of-order safe.** Older events never overwrite newer state, and periods never move backwards.
 - **Retries.** Failed events are retried every 10 minutes, up to 6 attempts.
@@ -298,7 +305,11 @@ Do this only after Razorpay KYC is approved and the legal pages are complete. No
 4. For automatic renewal, run `npm run billing:sync-plans -- --live`. The `--live` flag is required as a safety check.
 5. Make one small real purchase, check it in Razorpay and in Admin → Payments, then refund it from the Razorpay Dashboard.
 
-Test and live records are kept apart (`mode` on every payment, order and subscription). A test payment can never activate a plan in live mode.
+Test and live records are kept apart (`mode` on every payment, order and subscription).
+
+- A purchased subscription grants access only while the server runs in the mode it was bought in. On a live server, Test Mode subscriptions are ignored; complimentary plans have no mode.
+- A test order can't be verified by a live server.
+- Test webhooks are signed with the test webhook secret, so a live server rejects them.
 
 ## 17. International payments
 
@@ -323,6 +334,7 @@ Backend (`backend/.env.example`, `deploy/env.production.example`):
 | `PAYMENT_MODE` | test | `test` or `live`; must match the key prefix |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | – | secret values: never commit, never send to the frontend, never logged |
 | `RAZORPAY_SUBSCRIPTIONS_ENABLED` | false | automatic renewal |
+| `RAZORPAY_BASIC_MONTHLY_PLAN_ID` … `RAZORPAY_AGENCY_YEARLY_PLAN_ID` | – | the six dashboard plans; recorded with `npm run billing:link-plans -- --apply` |
 | `INTERNATIONAL_PAYMENTS_ENABLED` | false | must stay false |
 | `AI_FEATURES_ENABLED` | false | unfinished AI stays off |
 | `BILLING_GRACE_DAYS` | 3 | grace after a failed automatic renewal |
@@ -372,6 +384,17 @@ Run: `cd backend && npx vitest run`.
   - admin authorization and the audit log
   - promotional grants
   - checkout with billing off
+- `test/billing-razorpay.test.ts` (10 tests) covers:
+  - linking the six dashboard plans without creating any
+  - refusing mismatched or missing plans
+  - subscription checkout with the configured plan
+  - the dashboard webhook URL with raw-body signatures
+  - every configured event type delivered out of order and again as duplicates
+  - acknowledgement of events that can't be applied
+  - test/live isolation
+  - forged checkout responses and webhooks
+  - Free limits
+  - subscription cancellation
 - `test/billing-unit.test.ts` covers:
   - month-end period arithmetic
   - Razorpay signature formulas
@@ -386,6 +409,8 @@ Run: `cd backend && npx vitest run`.
 |---|---|
 | "Paid plans are not on sale yet" | `BILLING_ENABLED`, all three Razorpay values, key prefix matches `PAYMENT_MODE`; restart |
 | Paid but plan not active | Admin → Webhooks (failed events and their error), Admin → Payments; reconciliation runs every 10 min; is the worker running? |
+| Webhook 403 "Missing CSRF token" | the deployed API is an old version without the billing routes: deploy, then restart |
+| create-subscription says automatic renewal is not set up | run `npm run billing:link-plans -- --apply` on that server's database |
 | Webhook 503 | payments are not configured on the server (Razorpay retries later) |
 | Webhook 400 | the webhook secret differs between the dashboard and `.env`, or a proxy rewrote the body (the URL must go straight to the API) |
 | "requested URL was not found" on create-subscription | the Subscriptions product is not enabled on the Razorpay account |

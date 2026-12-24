@@ -13,7 +13,7 @@ export const TEST_WEBHOOK_SECRET = 'test_webhook_secret_123456';
  */
 export class FakeRazorpay implements PaymentProvider {
   readonly name = 'razorpay';
-  readonly mode: PaymentMode = 'TEST';
+  mode: PaymentMode = 'TEST';
   readonly publicKey = TEST_KEY_ID;
   private readonly real = new RazorpayProvider(TEST_KEY_ID, TEST_KEY_SECRET, TEST_WEBHOOK_SECRET, 'TEST');
   private seq = 0;
@@ -55,6 +55,9 @@ export class FakeRazorpay implements PaymentProvider {
   }
   async listPlans() {
     return this.plans;
+  }
+  async fetchPlan(id: string) {
+    return this.plans.find((p) => p.id === id) ?? null;
   }
   async createSubscription(input: { providerPlanId: string; notes: Record<string, string> }) {
     const s: ProviderSubscription = { id: this.id('sub'), planId: input.providerPlanId, status: 'created', currentStart: null, currentEnd: null, notes: input.notes };

@@ -40,6 +40,7 @@ export interface ProviderRefund {
 
 export interface ProviderPlan {
   id: string;
+  name?: string;
   period: string;
   interval: number;
   amountMinor: number;
@@ -70,6 +71,8 @@ export interface PaymentProvider {
   capturePayment(paymentId: string, amountMinor: number, currency: string): Promise<ProviderPayment>;
   createPlan(input: { name: string; description: string; amountMinor: number; currency: string; interval: BillingInterval; notes: Record<string, string> }): Promise<{ id: string }>;
   listPlans(): Promise<ProviderPlan[]>;
+  /** Read-only lookup of one plan; null when the id does not exist in this account and mode. */
+  fetchPlan(id: string): Promise<ProviderPlan | null>;
   createSubscription(input: { providerPlanId: string; totalCount: number; notes: Record<string, string> }): Promise<ProviderSubscription>;
   fetchSubscription(subscriptionId: string): Promise<ProviderSubscription>;
   cancelSubscription(subscriptionId: string, atCycleEnd: boolean): Promise<ProviderSubscription>;

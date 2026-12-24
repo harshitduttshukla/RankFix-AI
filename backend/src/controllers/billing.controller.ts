@@ -70,6 +70,6 @@ export const billingController = {
   /** Raw body (Buffer) — mounted before the JSON parser so the signature is checked over the exact bytes received. */
   webhook: (async (req, res) => {
     const result = await receiveWebhook(req.body as Buffer, req.get('x-razorpay-signature'), req.get('x-razorpay-event-id'));
-    res.json({ ok: true, duplicate: result.duplicate });
+    res.json({ ok: true, duplicate: result.duplicate, status: result.status });
   }) satisfies RequestHandler,
 };

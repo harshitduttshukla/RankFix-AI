@@ -6,3 +6,8 @@ node_modules/
 
 # Ubersuggest exports used to compare audits (user data)
 ubersuggest*.csv
+
+# Local secrets file and the frontend repo (its own git repository, nested here)
+razorpay-keys.env
+*.keys.env
+rankfix_Ai_frontend/

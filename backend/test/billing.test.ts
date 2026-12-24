@@ -412,7 +412,8 @@ describe('webhooks', () => {
     const c = await clientWithProject('hookbad');
     const order = (await c.post('/api/billing/create-order', { planId: 'pro', interval: 'MONTH' }).expect(201)).body;
     const payment = fake.addPayment({ orderId: order.orderId, amountMinor: 9_900 });
-    await postWebhook(webhookBody('payment.captured', { payment }), 'evt_mismatch').expect(400);
+    const res = await postWebhook(webhookBody('payment.captured', { payment }), 'evt_mismatch').expect(200); // acknowledged, not applied
+    expect(res.body).toMatchObject({ ok: true, status: 'FAILED' });
     expect(await planOf(c)).toBe('free');
     expect((await prisma.webhookEvent.findFirstOrThrow()).status).toBe('FAILED');
   });

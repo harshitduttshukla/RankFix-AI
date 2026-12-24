@@ -35,7 +35,15 @@ export async function receiveWebhook(rawBody: Buffer, signature: string | undefi
     update: {},
   });
   if (row.status === 'PROCESSED' || row.status === 'IGNORED') return { duplicate: true, status: row.status };
-  return processStoredEvent(row.id, ev, provider);
+  try {
+    return await processStoredEvent(row.id, ev, provider);
+  } catch (err) {
+    // A genuine event we refuse to apply (amount or currency mismatch, unknown order, …) will never succeed on a
+    // redelivery. It is stored as FAILED with the reason (Admin → Webhooks) and acknowledged, so Razorpay does not keep
+    // retrying it and eventually disable the webhook. Nothing was granted. Server errors still answer 5xx and are retried.
+    if (err instanceof AppError && err.status < 500) return { duplicate: false, status: 'FAILED' as const, error: err.code };
+    throw err;
+  }
 }
 
 async function processStoredEvent(rowId: string, ev: ProviderWebhookEvent, provider: PaymentProvider) {
@@ -160,7 +168,10 @@ export async function applyRefund(refund: ProviderRefund): Promise<Outcome> {
     const payment = await tx.payment.findFirst({ where: { providerPaymentId: refund.paymentId } });
     if (!payment) return 'IGNORED';
     await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${payment.id} FOR UPDATE`;
-    const status = refund.status === 'processed' ? 'PROCESSED' : refund.status === 'failed' ? 'FAILED' : 'PENDING';
+    const incoming = refund.status === 'processed' ? 'PROCESSED' : refund.status === 'failed' ? 'FAILED' : 'PENDING';
+    // Refund events can arrive out of order: a late refund.created must not undo a refund already processed or failed.
+    const prior = await tx.refund.findUnique({ where: { provider_providerRefundId: { provider: payment.provider, providerRefundId: refund.id } } });
+    const status = prior && prior.status !== 'PENDING' && incoming === 'PENDING' ? prior.status : incoming;
     await tx.refund.upsert({
       where: { provider_providerRefundId: { provider: payment.provider, providerRefundId: refund.id } },
       create: { organizationId: payment.organizationId, paymentId: payment.id, provider: payment.provider, providerRefundId: refund.id, amountMinor: refund.amountMinor, currency: refund.currency, status, processedAt: status === 'PROCESSED' ? new Date() : null },
@@ -169,7 +180,8 @@ export async function applyRefund(refund: ProviderRefund): Promise<Outcome> {
     const processed = await tx.refund.aggregate({ where: { paymentId: payment.id, status: 'PROCESSED' }, _sum: { amountMinor: true } });
     const refunded = Math.min(processed._sum.amountMinor ?? 0, payment.amountMinor);
     const full = refunded >= payment.amountMinor && payment.amountMinor > 0;
-    await tx.payment.update({ where: { id: payment.id }, data: { amountRefundedMinor: refunded, status: refunded === 0 ? payment.status : full ? 'REFUNDED' : 'PARTIALLY_REFUNDED' } });
+    const unrefunded = payment.status === 'REFUNDED' || payment.status === 'PARTIALLY_REFUNDED' ? 'CAPTURED' : payment.status;
+    await tx.payment.update({ where: { id: payment.id }, data: { amountRefundedMinor: refunded, status: refunded === 0 ? unrefunded : full ? 'REFUNDED' : 'PARTIALLY_REFUNDED' } });
     await billingAudit(tx, { organizationId: payment.organizationId, action: `refund.${refund.status}`, entityType: 'Payment', entityId: payment.id, after: { refundId: refund.id, amountMinor: refund.amountMinor, refundedTotal: refunded } });
 
     if (full && env.BILLING_REFUND_REVOKES_ACCESS && payment.subscriptionId) {

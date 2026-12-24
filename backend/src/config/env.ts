@@ -161,6 +161,14 @@ const EnvSchema = z.object({
   // Automatic renewal through Razorpay Subscriptions. Needs the Subscriptions product enabled on the account and the
   // plans created with `npm run billing:sync-plans`. When false, every purchase is a one-time payment renewed by hand.
   RAZORPAY_SUBSCRIPTIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Recurring plans created in the Razorpay Dashboard, one per paid price, for the mode in PAYMENT_MODE. They are checked
+  // against the database prices (amount, INR, period, interval 1) and recorded by `npm run billing:link-plans`.
+  RAZORPAY_BASIC_MONTHLY_PLAN_ID: z.preprocess(emptyToUndefined, z.string().regex(/^plan_[A-Za-z0-9]{6,40}$/).optional()),
+  RAZORPAY_BASIC_YEARLY_PLAN_ID: z.preprocess(emptyToUndefined, z.string().regex(/^plan_[A-Za-z0-9]{6,40}$/).optional()),
+  RAZORPAY_PRO_MONTHLY_PLAN_ID: z.preprocess(emptyToUndefined, z.string().regex(/^plan_[A-Za-z0-9]{6,40}$/).optional()),
+  RAZORPAY_PRO_YEARLY_PLAN_ID: z.preprocess(emptyToUndefined, z.string().regex(/^plan_[A-Za-z0-9]{6,40}$/).optional()),
+  RAZORPAY_AGENCY_MONTHLY_PLAN_ID: z.preprocess(emptyToUndefined, z.string().regex(/^plan_[A-Za-z0-9]{6,40}$/).optional()),
+  RAZORPAY_AGENCY_YEARLY_PLAN_ID: z.preprocess(emptyToUndefined, z.string().regex(/^plan_[A-Za-z0-9]{6,40}$/).optional()),
   // India-first: only INR is sold. true is refused until international payments are built and approved.
   INTERNATIONAL_PAYMENTS_ENABLED: z
     .enum(['true', 'false'])
