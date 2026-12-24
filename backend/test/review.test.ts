@@ -11,7 +11,7 @@ import { runAIAnalysis } from '../src/services/ai/opportunity-analysis.service.j
 import { setOriginalityChecker } from '../src/services/originality/originality.service.js';
 import { proposalMatchesCurrentPage } from '../src/services/review/review.service.js';
 import { FakeAI, validRecommendations } from './ai-fixtures.js';
-import { client, clientWithProject, resetDb } from './helpers.js';
+import { client, clientWithProject, resetDb, enableAi } from './helpers.js';
 
 let fake: FakeAI;
 beforeEach(async () => {
@@ -35,6 +35,7 @@ const API = (projectId: string) => `/api/projects/${projectId}/optimization/oppo
 /** Project → website → page v1 (title, meta, H1, 2 sections) → DETECTED opportunity. */
 async function seed(name = 'alice') {
   const c = await clientWithProject(name);
+  await enableAi(c.project.organizationId);
   const host = `${name}.example.com`;
   const site = (await c.post(`/api/projects/${c.project.id}/websites`, { baseUrl: `https://${host}` }).expect(201)).body as { id: string };
   const scope = { organizationId: c.project.organizationId, projectId: c.project.id };

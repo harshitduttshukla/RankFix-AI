@@ -13,6 +13,9 @@ import { aiProvider } from './ai.provider.js';
 import { buildAIContext, CONTEXT_VERSION } from './ai-context.builder.js';
 import { sanitizeDrafts } from './drafts.js';
 import { ANALYSIS_PROMPT_VERSION } from './prompts/index.js';
+import { prisma } from '../../config/database.js';
+import { assertAiAllowed } from '../billing/entitlements.js';
+import { consumeUsage, releaseUsage } from '../billing/usage.js';
 
 /** Open opportunities, including ones with proposals (re-analysis after a page change). */
 export const ANALYZABLE: OpportunityStatus[] = ['DETECTED', 'REVIEWED', 'PROPOSED'];
@@ -30,6 +33,9 @@ export const opportunityAnalysisService = {
     if (!ANALYZABLE.includes(opp.status)) {
       throw new AppError('INVALID_STATE_TRANSITION', `Only open opportunities can be analyzed (status is ${opp.status})`);
     }
+
+    // Billing gate first: AI must be switched on, production-ready and granted by a paid plan (never Free).
+    const ent = await assertAiAllowed(tenant.organizationId);
 
     let provider;
     try {
@@ -52,7 +58,19 @@ export const opportunityAnalysisService = {
       contextVersion: CONTEXT_VERSION,
     });
     if (created) {
-      await enqueueAIAnalysis(run.id);
+      const usageKey = `ai_run:${run.id}`;
+      try {
+        await prisma.$transaction((tx) => consumeUsage(tx, ent, 'ai_requests', { idempotencyKey: usageKey, refType: 'AIAnalysisRun', refId: run.id }));
+      } catch (err) {
+        await markAIAnalysisFailed(run.id, 'NOT_ENTITLED', err instanceof Error ? err.message : 'AI is not available');
+        throw err;
+      }
+      try {
+        await enqueueAIAnalysis(run.id);
+      } catch (err) {
+        await releaseUsage(usageKey);
+        throw err;
+      }
       await auditRepository.record({
         organizationId: tenant.organizationId,
         projectId: tenant.projectId,
@@ -109,6 +127,13 @@ export async function runAIAnalysis(runId: string, attempt = 1) {
 
   const scope = { organizationId: run.organizationId, projectId: run.projectId };
   let tokens = { input: 0, output: 0 };
+  // Re-checked when the job runs: the plan may have changed, or AI been switched off, since it was queued.
+  try {
+    await assertAiAllowed(run.organizationId);
+  } catch (err) {
+    await markAIAnalysisFailed(runId, 'NOT_ENTITLED', err instanceof Error ? err.message : 'AI is not available');
+    throw new UnrecoverableError('AI is not available for this organization');
+  }
   try {
     // Fresh context, built from the run's own tenant scope.
     const context = await buildAIContext(scope, run.opportunityId);

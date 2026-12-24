@@ -7,7 +7,7 @@ import type { SpeedTesterLike } from '../src/services/site-audit/speed.js';
 import { DEFAULT_POLICY, setNetworkPolicy } from '../src/services/crawler/safe-fetch.js';
 import { registerShop } from './audit-fixture-site.js';
 import { FixtureSite, testPolicy } from './fixture-server.js';
-import { clientWithProject, registeredClient, resetDb } from './helpers.js';
+import { clientWithProject, registeredClient, resetDb, grantPlan } from './helpers.js';
 
 /** Deterministic stand-in for the Playwright speed test (the real one is covered in site-audit-speed.test.ts). */
 const fakeSpeed: SpeedTesterLike = {
@@ -75,6 +75,7 @@ beforeEach(resetDb);
 describe('site audit end to end (fixture site)', () => {
   it('crawls the fixture site, runs every check and reports what is wrong', { timeout: 120_000 }, async () => {
     const c = await clientWithProject('auditor');
+    await grantPlan(c.project.organizationId, 'basic'); // the fixture site has more pages than the Free cap
     const web = await websiteFor(c);
     await c.put(`/api/websites/${web.id}/audit-settings`, { maxPages: 200, speedSampleSize: 3 }).expect(200);
     const { id, status, overview: o } = await audit(c, web.id);
@@ -167,6 +168,7 @@ describe('site audit end to end (fixture site)', () => {
 
   it('ignores pages for an issue (now and in future audits), compares with the previous audit, and undoes', { timeout: 120_000 }, async () => {
     const c = await clientWithProject('ignorer');
+    await grantPlan(c.project.organizationId, 'basic'); // the fixture site has more pages than the Free cap
     const web = await websiteFor(c);
     await c.put(`/api/websites/${web.id}/audit-settings`, { maxPages: 200, speedTest: false, speedSampleSize: 0 }).expect(200);
     const first = await audit(c, web.id);
@@ -204,6 +206,7 @@ describe('site audit end to end (fixture site)', () => {
 
   it('honours exclude patterns, ignoreParams and robots settings', { timeout: 60_000 }, async () => {
     const c = await clientWithProject('settings');
+    await grantPlan(c.project.organizationId, 'basic'); // the fixture site has more pages than the Free cap
     const web = await websiteFor(c);
     await c.put(`/api/websites/${web.id}/audit-settings`, { maxPages: 200, excludePatterns: ['/blog/'], ignoreParams: true, respectRobots: false, speedTest: false, speedSampleSize: 0 }).expect(200);
     site.hits.length = 0;

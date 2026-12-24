@@ -6,6 +6,7 @@ import type { TenantContext } from '../../types/tenant.js';
 import { encryptSecret } from '../../utils/crypto.js';
 import { AppError, notFound } from '../../utils/errors.js';
 import { isSameSite, normalizeBaseUrl } from '../../utils/url.js';
+import { enforceCountLimit, getEntitlements } from '../billing/entitlements.js';
 
 type WebsiteRow = NonNullable<Awaited<ReturnType<typeof websiteRepository.findById>>>;
 
@@ -30,6 +31,8 @@ export const websiteService = {
     }
 
     const website = await prisma.$transaction(async (tx) => {
+      const ent = await getEntitlements(tenant.organizationId, tx);
+      await enforceCountLimit(tx, ent, 'websites', () => tx.website.count({ where: { organizationId: tenant.organizationId } }));
       const created = await websiteRepository.create(
         tenant,
         {

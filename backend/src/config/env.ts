@@ -60,7 +60,8 @@ const EnvSchema = z.object({
   GOOGLE_REDIRECT_URI: z.string().url().default('http://localhost:4000/api/gsc/oauth/callback'),
   GSC_INITIAL_SYNC_DAYS: z.coerce.number().int().min(1).max(480).default(90),
   CRAWLER_USER_AGENT: z.string().min(3).default('RankFixBot/1.0'),
-  CRAWLER_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(500),
+  // Server ceiling. The per-plan cap (crawl_max_pages) applies below it.
+  CRAWLER_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(2000),
   CRAWLER_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),
   CRAWLER_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
   CRAWLER_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(500),
@@ -72,7 +73,8 @@ const EnvSchema = z.object({
   CRAWLER_PLAYWRIGHT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(20_000),
   // Site audit crawler (thresholds for the checks live in services/site-audit/audit.config.ts)
   AUDIT_USER_AGENT: z.string().min(3).default('RankFixBot/1.0'),
-  AUDIT_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(500),
+  // Server ceiling. The per-plan cap (audit_max_pages) applies below it.
+  AUDIT_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(3000),
   AUDIT_MAX_URL_CHECKS: z.coerce.number().int().min(0).max(100_000).default(2000),
   AUDIT_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(5),
   AUDIT_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
@@ -148,6 +150,34 @@ const EnvSchema = z.object({
   ORIGINALITY_MAX_CORPUS_PAGES: z.coerce.number().int().min(1).max(50_000).default(2_000),
   // A stored result is reused for approval only while it is this fresh (the corpus may change after a crawl).
   ORIGINALITY_RESULT_TTL_MINUTES: z.coerce.number().int().min(1).max(10_080).default(60),
+  // ── Billing (docs/BILLING.md). Off by default: the app runs on the Free plan for everyone and paid checkout is refused.
+  BILLING_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  PAYMENT_PROVIDER: z.enum(['razorpay']).default('razorpay'),
+  // test uses Razorpay Test Mode keys (rzp_test_…). live needs merchant activation; never switch without it.
+  PAYMENT_MODE: z.enum(['test', 'live']).default('test'),
+  RAZORPAY_KEY_ID: z.preprocess(emptyToUndefined, z.string().min(8).optional()),
+  RAZORPAY_KEY_SECRET: z.preprocess(emptyToUndefined, z.string().min(8).optional()),
+  RAZORPAY_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(8).optional()),
+  // Automatic renewal through Razorpay Subscriptions. Needs the Subscriptions product enabled on the account and the
+  // plans created with `npm run billing:sync-plans`. When false, every purchase is a one-time payment renewed by hand.
+  RAZORPAY_SUBSCRIPTIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // India-first: only INR is sold. true is refused until international payments are built and approved.
+  INTERNATIONAL_PAYMENTS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .refine((v) => v === 'false', 'International payments are not supported yet; keep INTERNATIONAL_PAYMENTS_ENABLED=false')
+    .transform(() => false),
+  // Global switch for customer-facing AI. Even when true, AI needs a paid plan that grants it; a free plan never does.
+  AI_FEATURES_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Days of continued access after an automatic renewal fails, while Razorpay retries the charge.
+  BILLING_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(3),
+  // When a payment is refunded in full, end the access that payment bought.
+  BILLING_REFUND_REVOKES_ACCESS: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  // Shown on payment receipts and legal pages. Leave empty until real details exist; receipts then say "not configured".
+  BILLING_SELLER_NAME: z.preprocess(emptyToUndefined, z.string().min(2).max(200).optional()),
+  BILLING_SUPPORT_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
+  BILLING_SELLER_ADDRESS: z.preprocess(emptyToUndefined, z.string().min(5).max(500).optional()),
+  BILLING_GSTIN: z.preprocess(emptyToUndefined, z.string().regex(/^[0-9A-Z]{15}$/, 'GSTIN must be 15 characters').optional()),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(15 * 60),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
 });

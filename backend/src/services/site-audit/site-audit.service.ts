@@ -1,6 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
+import { capFor, getEntitlements } from '../billing/entitlements.js';
+import { consumeUsage, oneOffKey, releaseUsage } from '../billing/usage.js';
 import { enqueueSiteAudit, removeQueuedSiteAudit } from '../../queues/site-audit.queue.js';
 import { auditRepository } from '../../repositories/audit.repository.js';
 import { siteAuditRepository } from '../../repositories/site-audit.repository.js';
@@ -50,6 +52,19 @@ export interface PagesQuery {
   pageSize?: number;
 }
 
+const usageKey = (auditId: string) => `site_audit:${auditId}`;
+
+/** Pages one audit may crawl for this organization: the plan cap, never above the server ceiling. */
+async function pageCap(tenant: TenantContext) {
+  const ent = await getEntitlements(tenant.organizationId);
+  return { ent, cap: Math.min(env.AUDIT_MAX_PAGES, capFor(ent, 'audit_max_pages')) };
+}
+
+async function chargeExport(tenant: TenantContext) {
+  const ent = await getEntitlements(tenant.organizationId);
+  await prisma.$transaction((tx) => consumeUsage(tx, ent, 'exports', { idempotencyKey: oneOffKey('export'), refType: 'SiteAuditExport' }));
+}
+
 const DEFAULT_SETTINGS = (): SettingsInput => ({
   maxPages: Math.min(500, env.AUDIT_MAX_PAGES),
   includePatterns: [],
@@ -93,12 +108,13 @@ export const siteAuditService = {
       settings: s
         ? { maxPages: s.maxPages, includePatterns: s.includePatterns, excludePatterns: s.excludePatterns, respectRobots: s.respectRobots, device: s.device as SettingsInput['device'], ignoreParams: s.ignoreParams, speedTest: s.speedTest, speedSampleSize: s.speedSampleSize }
         : base,
-      limits: { maxPages: env.AUDIT_MAX_PAGES, maxSpeedSample: env.AUDIT_SPEED_MAX_SAMPLE },
+      limits: { maxPages: (await pageCap(tenant)).cap, maxSpeedSample: env.AUDIT_SPEED_MAX_SAMPLE },
     };
   },
 
   async saveSettings(tenant: TenantContext, websiteId: string, input: SettingsInput) {
-    if (input.maxPages > env.AUDIT_MAX_PAGES) throw new AppError('VALIDATION_ERROR', `Max pages is limited to ${env.AUDIT_MAX_PAGES}`);
+    const { cap } = await pageCap(tenant);
+    if (input.maxPages > cap) throw new AppError('PLAN_LIMIT_REACHED', `Your plan allows up to ${cap} pages per audit`, { feature: 'audit_max_pages', limit: cap });
     if (input.speedSampleSize > env.AUDIT_SPEED_MAX_SAMPLE) throw new AppError('VALIDATION_ERROR', `Speed sample is limited to ${env.AUDIT_SPEED_MAX_SAMPLE} pages`);
     await siteAuditRepository.upsertSettings(tenant, websiteId, input);
     return this.getSettings(tenant, websiteId);
@@ -114,7 +130,8 @@ export const siteAuditService = {
       if (!targetUrl || !isSameSite(targetUrl, website.hostname)) throw new AppError('VALIDATION_ERROR', 'Single-page audits need a URL on this website');
     }
     const { settings } = await this.getSettings(tenant, websiteId);
-    const maxPages = Math.min(input.maxPages ?? settings.maxPages, env.AUDIT_MAX_PAGES);
+    const { ent, cap } = await pageCap(tenant);
+    const maxPages = Math.min(input.maxPages ?? settings.maxPages, cap);
     const c = auditCrawlConfig();
     const snapshot = {
       maxPages,
@@ -135,6 +152,7 @@ export const siteAuditService = {
         const active = await siteAuditRepository.findActive(tenant, websiteId, tx);
         if (active) throw new AppError('CONFLICT', 'An audit is already running for this website', { auditId: active.id });
         const created = await siteAuditRepository.create(tenant, websiteId, { mode, targetUrl, config: snapshot }, tx);
+        await consumeUsage(tx, ent, 'site_audits', { idempotencyKey: usageKey(created.id), refType: 'SiteAudit', refId: created.id });
         await auditRepository.record(
           { organizationId: tenant.organizationId, projectId: tenant.projectId, actorUserId: tenant.userId, action: 'site_audit.requested', entityType: 'SiteAudit', entityId: created.id, metadata: { mode, targetUrl } },
           tx,
@@ -143,7 +161,13 @@ export const siteAuditService = {
       },
       { isolationLevel: 'Serializable' },
     );
-    await enqueueSiteAudit(audit.id);
+    try {
+      await enqueueSiteAudit(audit.id);
+    } catch (err) {
+      await siteAuditRepository.transition(audit.id, ['PENDING'], { status: 'FAILED', completedAt: new Date() });
+      await releaseUsage(usageKey(audit.id));
+      throw err;
+    }
     return audit;
   },
 
@@ -257,6 +281,7 @@ export const siteAuditService = {
 
   async exportIssues(tenant: TenantContext, websiteId: string, auditId: string, q: { type?: string; ids?: string[]; includeIgnored?: boolean }) {
     await mustGet(tenant, websiteId, auditId);
+    await chargeExport(tenant);
     const rows = await prisma.siteAuditIssue.findMany({
       where: { auditId, ...(q.type ? { issueType: q.type } : {}), ...(q.ids?.length ? { id: { in: q.ids } } : {}), ...(q.includeIgnored ? {} : { ignored: false }) },
       orderBy: [{ severity: 'asc' }, { issueType: 'asc' }, { url: 'asc' }],
@@ -315,6 +340,8 @@ export const siteAuditService = {
   },
 
   async exportPages(tenant: TenantContext, websiteId: string, auditId: string, q: PagesQuery) {
+    await mustGet(tenant, websiteId, auditId);
+    await chargeExport(tenant);
     const all = await this.pages(tenant, websiteId, auditId, { ...q, page: 1, pageSize: 100_000 });
     return toCsv(
       ['url', 'status', 'bucket', 'indexability', 'title', 'word_count', 'load_ms', 'incoming_links', 'depth'],
@@ -333,6 +360,7 @@ export const siteAuditService = {
     if (audit.status === 'PENDING') {
       await removeQueuedSiteAudit(auditId);
       await siteAuditRepository.transition(auditId, ['PENDING'], { status: 'CANCELLED', cancelRequestedAt: new Date(), completedAt: new Date() });
+      await releaseUsage(usageKey(auditId)); // never started: the audit doesn't count
     } else if (audit.status === 'RUNNING') {
       await siteAuditRepository.transition(auditId, ['RUNNING'], { cancelRequestedAt: new Date() });
     } else {

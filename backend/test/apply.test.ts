@@ -13,7 +13,7 @@ import { DEFAULT_POLICY, setNetworkPolicy } from '../src/services/crawler/safe-f
 import { encryptSecret } from '../src/utils/crypto.js';
 import { FakeAI } from './ai-fixtures.js';
 import { FixtureSite, testPolicy } from './fixture-server.js';
-import { clientWithProject, resetDb } from './helpers.js';
+import { clientWithProject, resetDb, enableAi } from './helpers.js';
 
 /*
  * Phase 7a against the real test database, a local fixture website and the real crawler + verifier.
@@ -47,6 +47,7 @@ const API = (projectId: string) => `/api/projects/${projectId}/optimization/oppo
 /** Project → fixture website → real crawl (v1) → opportunity → fake-AI analysis. */
 async function seed(name = 'alice') {
   const c = await clientWithProject(name);
+  await enableAi(c.project.organizationId);
   const scope = { organizationId: c.project.organizationId, projectId: c.project.id };
   const website = await prisma.website.create({ data: { ...scope, baseUrl: site.url('blog.test').replace(/\/$/, ''), hostname: 'blog.test', blogPathPrefix: '/blog/' } });
   serve();

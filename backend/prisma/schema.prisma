@@ -21,12 +21,14 @@ enum OrgRole {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(cuid())
+  email           String   @unique
+  passwordHash    String
+  name            String?
+  // Platform operator (billing admin). Set only with `npm run billing:make-admin`; never from the API.
+  isPlatformAdmin Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   memberships    Membership[]
   sessions       Session[]
@@ -60,8 +62,11 @@ model Organization {
   name      String
   createdAt DateTime @default(now())
 
-  memberships Membership[]
-  projects    Project[]
+  memberships   Membership[]
+  projects      Project[]
+  subscriptions Subscription[]
+  paymentOrders PaymentOrder[]
+  payments      Payment[]
 }
 
 model Membership {
@@ -113,11 +118,11 @@ model Website {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
-  project     Project       @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
-  pages       ContentPage[]
-  crawlJobs   CrawlJob[]
-  gscProperty GSCProperty?
-  siteAudits  SiteAudit[]
+  project       Project            @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  pages         ContentPage[]
+  crawlJobs     CrawlJob[]
+  gscProperty   GSCProperty?
+  siteAudits    SiteAudit[]
   auditSettings SiteAuditSettings?
   auditIgnores  SiteAuditIgnore[]
 
@@ -977,7 +982,9 @@ model SiteAudit {
   @@index([status])
 }
 
-/** One row per URL the audit requested: site pages, plus external links, images and resources that were only status-checked. */
+/**
+ * One row per URL the audit requested: site pages, plus external links, images and resources that were only status-checked.
+ */
 model SiteAuditPage {
   id              String   @id @default(cuid())
   organizationId  String
@@ -1052,7 +1059,9 @@ model SiteAuditIssue {
   @@index([auditId, severity])
 }
 
-/** One row per check per audit: passed / failed / not applicable, with why it could not run where relevant. */
+/**
+ * One row per check per audit: passed / failed / not applicable, with why it could not run where relevant.
+ */
 model SiteAuditCheck {
   id             String           @id @default(cuid())
   organizationId String
@@ -1072,7 +1081,9 @@ model SiteAuditCheck {
   @@unique([auditId, issueType])
 }
 
-/** Per-website crawl settings, reused by every audit ("Recrawl website"). */
+/**
+ * Per-website crawl settings, reused by every audit ("Recrawl website").
+ */
 model SiteAuditSettings {
   id              String   @id @default(cuid())
   organizationId  String
@@ -1094,7 +1105,9 @@ model SiteAuditSettings {
   @@unique([websiteId, projectId, organizationId])
 }
 
-/** "Ignore page(s)": hides a URL for one issue type in this and future audits, and keeps it out of the score. */
+/**
+ * "Ignore page(s)": hides a URL for one issue type in this and future audits, and keeps it out of the score.
+ */
 model SiteAuditIgnore {
   id             String   @id @default(cuid())
   organizationId String
@@ -1110,7 +1123,9 @@ model SiteAuditIgnore {
   @@unique([websiteId, issueType, url])
 }
 
-/** Lab speed measurement of one sampled page on one device (Playwright, simulated throttling on mobile). */
+/**
+ * Lab speed measurement of one sampled page on one device (Playwright, simulated throttling on mobile).
+ */
 model SiteAuditSpeed {
   id             String   @id @default(cuid())
   organizationId String
@@ -1163,4 +1178,355 @@ model FreeAudit {
   @@index([normalizedUrl, createdAt])
   @@index([ipHash, createdAt])
   @@index([status, createdAt])
+}
+
+// ───────────────────────── Billing (plans, entitlements, payments) ─────────────────────────
+// The organization is the billing customer. No paid subscription row = the Free plan.
+// Money is integer minor units (paise for INR). All timestamps are UTC. See docs/BILLING.md.
+
+enum BillingInterval {
+  MONTH
+  YEAR
+}
+
+enum PaymentMode {
+  TEST
+  LIVE
+}
+
+/// LIMIT: a count of things that exist (websites). QUOTA: metered per usage period. CAP: a per-operation ceiling (pages per audit). FLAG: on/off.
+enum FeatureKind {
+  LIMIT
+  QUOTA
+  CAP
+  FLAG
+}
+
+enum UsageResetInterval {
+  NONE
+  MONTH
+}
+
+enum SubscriptionStatus {
+  INCOMPLETE // auto-renew checkout started, first payment not confirmed: grants nothing
+  ACTIVE
+  PAST_DUE // automatic renewal failed: access continues until graceUntil
+  CANCELLED // ended early (upgrade replaced it, refund, admin)
+  EXPIRED // period (and any grace) ended
+}
+
+enum RenewalMode {
+  MANUAL // one-time payment per period; the customer renews by paying again
+  AUTO // provider subscription charges every period
+}
+
+enum SubscriptionSource {
+  PURCHASE
+  PROMO // granted by a platform admin, no payment
+}
+
+enum PaymentOrderPurpose {
+  NEW
+  RENEWAL
+  UPGRADE
+}
+
+enum PaymentOrderStatus {
+  CREATED
+  PAID
+  FAILED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum UsageRecordStatus {
+  CONSUMED
+  RELEASED
+}
+
+model Plan {
+  id          String   @id // stable key: free, basic, pro, agency
+  name        String
+  tagline     String
+  description String
+  sortOrder   Int // plan rank: a higher number is a higher plan (upgrade direction)
+  isFree      Boolean  @default(false) // a free plan can never be granted AI features (DB trigger + service check)
+  isPublic    Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  highlighted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  prices        PlanPrice[]
+  features      PlanFeature[]
+  subscriptions Subscription[]
+}
+
+/// Versioned: a price change adds a new version and retires the old one, so past orders and subscriptions keep their price.
+model PlanPrice {
+  id          String          @id @default(cuid())
+  planId      String
+  interval    BillingInterval
+  currency    String          @default("INR") @db.Char(3)
+  amountMinor Int
+  version     Int
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  retiredAt   DateTime?
+
+  plan          Plan                   @relation(fields: [planId], references: [id])
+  providerRefs  PlanPriceProviderRef[]
+  orders        PaymentOrder[]
+  subscriptions Subscription[]
+
+  @@unique([planId, interval, currency, version])
+  @@index([planId, isActive])
+}
+
+/// The provider's recurring plan for a price, kept per mode so test and live ids never mix.
+model PlanPriceProviderRef {
+  id             String      @id @default(cuid())
+  priceId        String
+  provider       String
+  mode           PaymentMode
+  providerPlanId String
+  createdAt      DateTime    @default(now())
+
+  price PlanPrice @relation(fields: [priceId], references: [id])
+
+  @@unique([priceId, provider, mode])
+  @@unique([provider, mode, providerPlanId])
+}
+
+model Feature {
+  key               String             @id
+  name              String
+  description       String
+  kind              FeatureKind
+  unit              String
+  resetInterval     UsageResetInterval @default(NONE)
+  isAi              Boolean            @default(false)
+  isEnabled         Boolean            @default(true)
+  isProductionReady Boolean            @default(true)
+  isPublic          Boolean            @default(true)
+  sortOrder         Int
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  planFeatures PlanFeature[]
+}
+
+model PlanFeature {
+  id         String   @id @default(cuid())
+  planId     String
+  featureKey String
+  enabled    Boolean  @default(true)
+  limit      Int? // LIMIT/QUOTA/CAP: the allowance (>= 0). FLAG: null.
+  updatedAt  DateTime @updatedAt
+
+  plan    Plan    @relation(fields: [planId], references: [id])
+  feature Feature @relation(fields: [featureKey], references: [key])
+
+  @@unique([planId, featureKey])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  organizationId         String
+  planId                 String
+  priceId                String?
+  interval               BillingInterval?
+  status                 SubscriptionStatus
+  renewalMode            RenewalMode
+  source                 SubscriptionSource @default(PURCHASE)
+  provider               String?
+  mode                   PaymentMode?
+  providerSubscriptionId String?            @unique
+  providerStatus         String?
+  providerEventAt        DateTime? // created_at of the newest provider event applied (older events never roll state back)
+  amountMinor            Int? // price snapshot at purchase
+  currency               String?            @db.Char(3)
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime? // null only for an open-ended promo grant
+  graceUntil             DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  cancelledAt            DateTime?
+  endedAt                DateTime?
+  endedReason            String?
+  scheduledPlanId        String? // downgrade the customer asked for, after this period
+  note                   String?
+  createdById            String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  plan         Plan           @relation(fields: [planId], references: [id])
+  price        PlanPrice?     @relation(fields: [priceId], references: [id])
+  payments     Payment[]
+  orders       PaymentOrder[]
+
+  @@index([organizationId, status])
+  @@index([status, currentPeriodEnd])
+}
+
+/// One-time checkout (new purchase, manual renewal, upgrade). Amount and currency come from PlanPrice, never the client.
+model PaymentOrder {
+  id              String              @id @default(cuid())
+  organizationId  String
+  userId          String
+  purpose         PaymentOrderPurpose
+  planId          String
+  priceId         String
+  interval        BillingInterval
+  amountMinor     Int
+  currency        String              @db.Char(3)
+  provider        String
+  mode            PaymentMode
+  providerOrderId String              @unique
+  receipt         String              @unique
+  status          PaymentOrderStatus  @default(CREATED)
+  subscriptionId  String?
+  paidAt          DateTime?
+  expiresAt       DateTime
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  price        PlanPrice     @relation(fields: [priceId], references: [id])
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+  payments     Payment[]
+
+  @@index([organizationId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Payment {
+  id                  String        @id @default(cuid())
+  organizationId      String
+  subscriptionId      String?
+  orderId             String?
+  provider            String
+  mode                PaymentMode
+  providerPaymentId   String
+  amountMinor         Int
+  currency            String        @db.Char(3)
+  status              PaymentStatus
+  method              String?
+  amountRefundedMinor Int           @default(0)
+  periodStart         DateTime?
+  periodEnd           DateTime?
+  receiptNumber       String?       @unique
+  failureReason       String?
+  capturedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+  order        PaymentOrder? @relation(fields: [orderId], references: [id])
+  refunds      Refund[]
+
+  @@unique([provider, providerPaymentId])
+  @@index([organizationId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Refund {
+  id               String       @id @default(cuid())
+  organizationId   String
+  paymentId        String
+  provider         String
+  providerRefundId String
+  amountMinor      Int
+  currency         String       @db.Char(3)
+  status           RefundStatus
+  processedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@unique([provider, providerRefundId])
+  @@index([organizationId, createdAt])
+}
+
+/// Every verified webhook delivery, keyed by the provider's event id so a redelivery is processed once.
+model WebhookEvent {
+  id          String             @id @default(cuid())
+  provider    String
+  eventId     String
+  eventType   String
+  status      WebhookEventStatus @default(RECEIVED)
+  attempts    Int                @default(0)
+  error       String?
+  payload     Json // card, contact and bank details removed before storing
+  receivedAt  DateTime           @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+  @@index([status, receivedAt])
+}
+
+model UsageCounter {
+  id             String   @id @default(cuid())
+  organizationId String
+  featureKey     String
+  periodStart    DateTime // first instant of the UTC calendar month
+  used           Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, featureKey, periodStart])
+}
+
+/// One row per metered operation. The idempotency key makes a retried operation count once.
+model UsageRecord {
+  id             String            @id @default(cuid())
+  organizationId String
+  featureKey     String
+  periodStart    DateTime
+  amount         Int
+  idempotencyKey String            @unique
+  status         UsageRecordStatus @default(CONSUMED)
+  refType        String?
+  refId          String?
+  createdAt      DateTime          @default(now())
+  releasedAt     DateTime?
+
+  @@index([organizationId, featureKey, periodStart])
+}
+
+model BillingAuditLog {
+  id             String   @id @default(cuid())
+  actorUserId    String? // null = system (webhook, maintenance job)
+  organizationId String?
+  action         String
+  entityType     String
+  entityId       String
+  before         Json?
+  after          Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }

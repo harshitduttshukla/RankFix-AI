@@ -69,6 +69,6 @@ export function buildFixGuide(meta: CheckMeta, url: string, details: Record<stri
     url,
     current,
     steps: [...steps, ...meta.explanation.fix],
-    ai: { available: false, reason: 'AI fix suggestions arrive in Phase 2.' },
+    ai: { available: false, reason: 'Not available.' }, // internal hook only; customers never see unfinished AI
   };
 }

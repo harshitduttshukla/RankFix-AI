@@ -8,6 +8,8 @@ import type { DismissInput, OpportunitiesInput } from '../../schemas/opportunity
 import type { TenantContext } from '../../types/tenant.js';
 import { AppError, notFound } from '../../utils/errors.js';
 import { opportunityConfig } from './opportunity.config.js';
+import { getEntitlements } from '../billing/entitlements.js';
+import { consumeUsage, oneOffKey, releaseUsage } from '../billing/usage.js';
 
 type Scope = Pick<TenantContext, 'organizationId' | 'projectId'>;
 
@@ -48,7 +50,18 @@ export const opportunityService = {
   async detect(tenant: TenantContext) {
     const properties = await prisma.gSCProperty.count({ where: { organizationId: tenant.organizationId, projectId: tenant.projectId, lastSyncedDate: { not: null } } });
     if (!properties) throw new AppError('VALIDATION_ERROR', 'Sync Search Console data for a website before detecting opportunities');
-    return opportunityService.requestDetection(tenant, { trigger: 'MANUAL', userId: tenant.userId });
+    // A scan already waiting absorbs this request at no cost; scans started after a sync are never counted.
+    const queued = await opportunityRepository.findQueuedRun({ organizationId: tenant.organizationId, projectId: tenant.projectId });
+    if (queued) return runView(queued)!;
+    const ent = await getEntitlements(tenant.organizationId);
+    const key = oneOffKey('opportunity_scan');
+    await prisma.$transaction((tx) => consumeUsage(tx, ent, 'opportunity_scans', { idempotencyKey: key, refType: 'Project', refId: tenant.projectId }));
+    try {
+      return await opportunityService.requestDetection(tenant, { trigger: 'MANUAL', userId: tenant.userId });
+    } catch (err) {
+      await releaseUsage(key);
+      throw err;
+    }
   },
 
   async list(tenant: TenantContext, input: OpportunitiesInput) {

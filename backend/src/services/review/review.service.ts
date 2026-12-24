@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { assertAiAllowed } from '../billing/entitlements.js';
+import { consumeUsage, oneOffKey } from '../billing/usage.js';
 import { Prisma, type OpportunityStatus, type ProposalChangeType } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { auditRepository } from '../../repositories/audit.repository.js';
@@ -657,6 +659,9 @@ export const reviewService = {
     if (!draftTarget(rec, values)) throw new AppError('VALIDATION_ERROR', `${rec.type} recommendations${rec.targetSection ? ` for "${rec.targetSection}"` : ''} do not support AI drafts`);
     const limits = draftLimits();
     if (review.drafts.length >= limits.maxRegenerations) throw new AppError('RATE_LIMITED', `At most ${limits.maxRegenerations} new drafts can be requested per recommendation`);
+    // Billing gate: AI must be switched on and granted by a paid plan (never Free). Counted before the provider call.
+    const ent = await assertAiAllowed(tenant.organizationId);
+    await prisma.$transaction((tx) => consumeUsage(tx, ent, 'ai_requests', { idempotencyKey: oneOffKey('ai_draft'), refType: 'RecommendationReview', refId: review.id }));
 
     let provider;
     try {

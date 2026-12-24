@@ -10,7 +10,7 @@ import { runAIAnalysis } from '../src/services/ai/opportunity-analysis.service.j
 import { startAIAnalysisWorker } from '../src/workers/ai-analysis.worker.js';
 import { OpenRouterProvider } from '../src/services/ai/openrouter.provider.js';
 import { FakeAI, validAnalysis, validRecommendations } from './ai-fixtures.js';
-import { client, clientWithProject, resetDb } from './helpers.js';
+import { client, clientWithProject, resetDb, enableAi } from './helpers.js';
 
 let fake: FakeAI;
 beforeEach(async () => {
@@ -31,6 +31,7 @@ const API = (projectId: string) => `/api/projects/${projectId}/optimization/oppo
 /** Project → website → crawled page (2 sections, 1 internal link) → DETECTED opportunity. */
 async function seed(name = 'alice', opts: { sectionText?: string; withVersion?: boolean } = {}) {
   const c = await clientWithProject(name);
+  await enableAi(c.project.organizationId);
   const host = `${name}.example.com`;
   const site = (await c.post(`/api/projects/${c.project.id}/websites`, { baseUrl: `https://${host}` }).expect(201)).body as { id: string };
   const scope = { organizationId: c.project.organizationId, projectId: c.project.id };

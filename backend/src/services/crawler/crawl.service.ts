@@ -7,12 +7,17 @@ import { crawlRepository } from '../../repositories/crawl.repository.js';
 import type { TenantContext } from '../../types/tenant.js';
 import { AppError, notFound } from '../../utils/errors.js';
 import { crawlerConfig } from './config.js';
+import { capFor, getEntitlements } from '../billing/entitlements.js';
+import { consumeUsage, releaseUsage } from '../billing/usage.js';
+
+const usageKey = (crawlId: string) => `crawl:${crawlId}`;
 
 export const crawlService = {
   async start(tenant: TenantContext, websiteId: string) {
     const config = crawlerConfig();
+    const ent = await getEntitlements(tenant.organizationId);
     const snapshot = {
-      maxPages: config.maxPages,
+      maxPages: Math.min(config.maxPages, capFor(ent, 'crawl_max_pages')),
       concurrency: config.concurrency,
       delayMs: config.delayMs,
       requestTimeoutMs: config.requestTimeoutMs,
@@ -28,6 +33,7 @@ export const crawlService = {
         const active = await crawlRepository.findActive(tenant, websiteId, tx);
         if (active) throw new AppError('CONFLICT', 'A crawl is already running for this website', { crawlId: active.id });
         const created = await crawlRepository.create(tenant, websiteId, snapshot, tx);
+        await consumeUsage(tx, ent, 'content_crawls', { idempotencyKey: usageKey(created.id), refType: 'CrawlJob', refId: created.id });
         await auditRepository.record(
           { organizationId: tenant.organizationId, projectId: tenant.projectId, actorUserId: tenant.userId, action: 'crawl.requested', entityType: 'CrawlJob', entityId: created.id },
           tx,
@@ -36,7 +42,13 @@ export const crawlService = {
       },
       { isolationLevel: 'Serializable' },
     );
-    await enqueueCrawl(job.id);
+    try {
+      await enqueueCrawl(job.id);
+    } catch (err) {
+      await crawlRepository.transition(job.id, ['PENDING'], { status: 'FAILED', completedAt: new Date() });
+      await releaseUsage(usageKey(job.id));
+      throw err;
+    }
     return job;
   },
 
@@ -60,6 +72,7 @@ export const crawlService = {
     if (job.status === 'PENDING') {
       await removeQueuedCrawl(crawlId);
       await crawlRepository.transition(crawlId, ['PENDING'], { status: 'CANCELLED', cancelRequestedAt: new Date(), completedAt: new Date() });
+      await releaseUsage(usageKey(crawlId)); // never started: the crawl doesn't count
     } else if (job.status === 'RUNNING') {
       await crawlRepository.transition(crawlId, ['RUNNING'], { cancelRequestedAt: new Date() });
     } else {

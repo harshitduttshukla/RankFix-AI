@@ -17,7 +17,7 @@ import { encryptSecret } from '../src/utils/crypto.js';
 import { FakeAI } from './ai-fixtures.js';
 import { FakeGsc } from './fake-gsc.js';
 import { FixtureSite, testPolicy } from './fixture-server.js';
-import { clientWithProject, resetDb } from './helpers.js';
+import { clientWithProject, resetDb, enableAi } from './helpers.js';
 
 /*
  * Phase 8 against the real test database: a change is applied and verified through the real Phase 7a flow, then
@@ -40,6 +40,7 @@ const LATER = new Date('2027-01-10T12:00:00Z'); // every window is final by then
 
 async function seed(name = 'alice', opts: { gsc?: boolean } = {}) {
   const c = await clientWithProject(name);
+  await enableAi(c.project.organizationId);
   const scope = { organizationId: c.project.organizationId, projectId: c.project.id };
   const website = await prisma.website.create({ data: { ...scope, baseUrl: site.url('blog.test').replace(/\/$/, ''), hostname: 'blog.test', blogPathPrefix: '/blog/' } });
   site.routes.set(PATH, html());
