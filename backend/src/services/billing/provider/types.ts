@@ -29,6 +29,8 @@ export interface ProviderSubscription {
   notes: Record<string, string>;
   /** Charges Razorpay has collected on this subscription (absent in webhook payloads that omit it). */
   paidCount?: number;
+  /** Billing cycles still to come (absent in webhook payloads that omit it). */
+  remainingCount?: number;
 }
 
 /** One billing cycle of a subscription, as the provider records it. */

@@ -140,15 +140,106 @@ async function vacateCurrentSlot(tx: Tx, organizationId: string, keepId: string 
   return cancelAtProvider;
 }
 
+/** Provider states in which no further charge can happen. */
+const STOPPED_AT_PROVIDER = new Set(['cancelled', 'completed', 'expired']);
+
+/**
+ * Asks Razorpay to stop a subscription's renewal and checks the answer. Razorpay documents that with
+ * cancel_at_cycle_end the status "changes to `cancelled` only at the end of the current billing cycle", so for a
+ * cycle-end cancel any non-error answer is accepted (in Test Mode it stays `active` with its next charge date); the
+ * answer must be for the subscription we asked about. An immediate cancel must come back cancelled. Razorpay's
+ * documented "not cancellable in cancelled/expired status" and "final cycle" refusals are confirmed with a read-only
+ * fetch and then treated as success, because no further charge can happen; any other failure is thrown, so nothing is
+ * reported as stopped when it is not.
+ */
+export async function stopProviderRenewal(providerSubscriptionId: string, atCycleEnd: boolean, context: { subscriptionId: string; reason: string }) {
+  const provider = paymentProvider();
+  const log = { subscriptionId: context.subscriptionId, providerSubscriptionId, atCycleEnd, reason: context.reason };
+  try {
+    const res = await provider.cancelSubscription(providerSubscriptionId, atCycleEnd);
+    if (res.id !== providerSubscriptionId) {
+      logger.error({ ...log, answeredFor: res.id }, 'Razorpay answered a cancellation for a different subscription');
+      throw new AppError('PAYMENT_PROVIDER_ERROR', 'The payment provider could not confirm the cancellation. Please try again.');
+    }
+    if (!atCycleEnd && !STOPPED_AT_PROVIDER.has(res.status)) {
+      logger.error({ ...log, providerStatus: res.status }, 'Razorpay did not cancel the subscription');
+      throw new AppError('PAYMENT_PROVIDER_ERROR', 'The payment provider could not confirm the cancellation. Please try again.');
+    }
+    logger.info({ ...log, providerStatus: res.status, currentEnd: res.currentEnd }, 'Subscription renewal stopped at Razorpay');
+    return { providerStatus: res.status, alreadyStopped: false };
+  } catch (err) {
+    if (!(err instanceof ProviderError) || !/not cancellable in (cancelled|expired|completed) status|final cycle/i.test(err.message)) {
+      if (err instanceof ProviderError) logger.warn({ ...log, status: err.status, code: err.providerCode, msg: err.message }, 'Razorpay refused the cancellation');
+      return providerFailure(err);
+    }
+    // Razorpay says there is nothing left to cancel: confirm it before relying on it.
+    const current = await provider.fetchSubscription(providerSubscriptionId).catch((e) => providerFailure(e));
+    const noMoreCharges = STOPPED_AT_PROVIDER.has(current.status) || current.remainingCount === 0;
+    if (current.id !== providerSubscriptionId || !noMoreCharges) {
+      logger.warn({ ...log, providerStatus: current.status, remainingCount: current.remainingCount, msg: err.message }, 'Razorpay refused the cancellation and the subscription can still renew');
+      return providerFailure(err);
+    }
+    logger.info({ ...log, providerStatus: current.status, remainingCount: current.remainingCount }, 'Subscription already stopped at Razorpay');
+    return { providerStatus: current.status, alreadyStopped: true };
+  }
+}
+
+/**
+ * After an upgrade or replacement, stops the old subscription at Razorpay. A failure is logged and left for the
+ * maintenance job, which retries until Razorpay confirms the old subscription can no longer charge.
+ */
 async function cancelAtProviderQuietly(ids: string[]) {
+  const provider = paymentProvider();
   for (const id of ids) {
+    const row = await prisma.subscription.findUnique({ where: { providerSubscriptionId: id }, select: { id: true, provider: true, mode: true } });
+    if (row && (row.provider !== provider.name || row.mode !== provider.mode)) {
+      // Made in the other payment mode (another Razorpay key): this server cannot reach it, so it never tries.
+      logger.warn({ subscriptionId: row.id, mode: row.mode, serverMode: provider.mode }, 'Replaced subscription belongs to the other payment mode; not cancelled from this server');
+      continue;
+    }
     try {
-      await paymentProvider().cancelSubscription(id, false);
+      const r = await stopProviderRenewal(id, false, { subscriptionId: row?.id ?? 'unknown', reason: 'replaced' });
+      if (row) await prisma.subscription.update({ where: { id: row.id }, data: { providerStatus: r.providerStatus } });
     } catch (err) {
-      // Reconcile by hand: the admin view lists subscriptions still active at the provider.
-      logger.error({ providerSubscriptionId: id, err: err instanceof Error ? err.message : String(err) }, 'Could not cancel a replaced subscription at the provider');
+      logger.error({ subscriptionId: row?.id, providerSubscriptionId: id, err: err instanceof Error ? err.message : String(err) }, 'Could not cancel a replaced subscription at the provider; the maintenance job will retry');
     }
   }
+}
+
+/**
+ * Maintenance: automatic-renewal subscriptions that a new purchase replaced (vacateCurrentSlot ends them as upgraded,
+ * replaced, or period_ended when their period had already lapsed) and that Razorpay may still charge, because the
+ * immediate cancel failed at the time. Only this server's provider and payment mode; a row is retried for 30 days after
+ * it was last changed; bounded, oldest first, paced, and stops at a rate limit.
+ */
+export async function retryReplacedSubscriptionCancellations(now = new Date(), opts: { limit?: number; pauseMs?: number } = {}) {
+  const provider = paymentProvider();
+  const rows = await prisma.subscription.findMany({
+    where: {
+      // AUTO + not cancelling + one of these reasons only comes from vacateCurrentSlot: customer cancellations set
+      // cancelAtPeriodEnd, and lapsed renewals end as renewal_failed.
+      status: { in: ['CANCELLED', 'EXPIRED'] }, endedReason: { in: ['upgraded', 'replaced', 'period_ended'] }, renewalMode: 'AUTO', cancelAtPeriodEnd: false,
+      provider: provider.name, mode: provider.mode, providerSubscriptionId: { not: null },
+      updatedAt: { gt: new Date(now.getTime() - 30 * 86_400_000), lt: new Date(now.getTime() - 5 * 60_000) },
+      OR: [{ providerStatus: null }, { providerStatus: { notIn: [...STOPPED_AT_PROVIDER] } }],
+    },
+    orderBy: { updatedAt: 'asc' },
+    take: opts.limit ?? 25,
+  });
+  let stopped = 0;
+  for (const [i, row] of rows.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, opts.pauseMs ?? 250));
+    try {
+      const current = await provider.fetchSubscription(row.providerSubscriptionId!);
+      const r = STOPPED_AT_PROVIDER.has(current.status) ? { providerStatus: current.status } : await stopProviderRenewal(row.providerSubscriptionId!, false, { subscriptionId: row.id, reason: 'replaced_retry' });
+      await prisma.subscription.update({ where: { id: row.id }, data: { providerStatus: r.providerStatus } });
+      stopped++;
+    } catch (err) {
+      logger.warn({ subscriptionId: row.id, err: err instanceof Error ? err.message : String(err) }, 'Retrying the cancellation of a replaced subscription failed');
+      if (err instanceof ProviderError && err.status === 429) break;
+    }
+  }
+  return stopped;
 }
 
 const paymentStatusOf = (p: ProviderPayment): PaymentStatus =>
@@ -442,22 +533,17 @@ export const billingService = {
     throw new AppError('VALIDATION_ERROR', 'Missing order or subscription id');
   },
 
-  /** Stops renewal; access continues until the paid period ends. Immediate termination is an admin action. */
+  /**
+   * Stops renewal; access continues until the paid period ends. Immediate termination is an admin action. Razorpay is
+   * asked first and the change is recorded only once it confirms, under a per-subscription lock, so a double click or
+   * a retry makes one request and an error is never shown as a successful cancellation.
+   */
   async cancel(userId: string, organizationId?: string) {
     const org = await resolveBillingOrganization(userId, organizationId);
-    const sub = await currentSubscription(org.organizationId);
-    if (!sub) throw new AppError('NOT_FOUND', 'There is no paid plan to cancel');
-    if (sub.source === 'PROMO') throw new AppError('CONFLICT', 'A complimentary plan ends on its own date');
-    if (sub.cancelAtPeriodEnd) return this.subscription(userId, org.organizationId);
-    if (sub.renewalMode === 'AUTO' && sub.providerSubscriptionId) {
-      try {
-        await paymentProvider().cancelSubscription(sub.providerSubscriptionId, true);
-      } catch (err) {
-        providerFailure(err);
-      }
-    }
-    await prisma.subscription.update({ where: { id: sub.id }, data: { cancelAtPeriodEnd: true, cancelledAt: new Date() } });
-    await billingAudit(prisma, { actorUserId: userId, organizationId: org.organizationId, action: 'subscription.cancel_at_period_end', entityType: 'Subscription', entityId: sub.id, after: { currentPeriodEnd: sub.currentPeriodEnd } });
+    const found = await currentSubscription(org.organizationId);
+    if (!found) throw new AppError('NOT_FOUND', 'There is no paid plan to cancel');
+    if (found.source === 'PROMO') throw new AppError('CONFLICT', 'A complimentary plan ends on its own date');
+    await scheduleEndOfPeriod(found.id, userId, null);
     return this.subscription(userId, org.organizationId);
   },
 
@@ -482,15 +568,7 @@ export const billingService = {
     if (target.sortOrder > (currentPlan?.sortOrder ?? 0)) throw new AppError('CONFLICT', 'Upgrades start immediately: buy the higher plan from checkout.', { action: 'checkout' });
     if (target.id === sub.planId) return this.resume(userId, org.organizationId);
     if (sub.source === 'PROMO') throw new AppError('CONFLICT', 'A complimentary plan ends on its own date');
-    if (sub.renewalMode === 'AUTO' && sub.providerSubscriptionId && !sub.cancelAtPeriodEnd) {
-      try {
-        await paymentProvider().cancelSubscription(sub.providerSubscriptionId, true);
-      } catch (err) {
-        providerFailure(err);
-      }
-    }
-    await prisma.subscription.update({ where: { id: sub.id }, data: { cancelAtPeriodEnd: true, cancelledAt: new Date(), scheduledPlanId: target.id } });
-    await billingAudit(prisma, { actorUserId: userId, organizationId: org.organizationId, action: 'subscription.downgrade_scheduled', entityType: 'Subscription', entityId: sub.id, before: { planId: sub.planId }, after: { scheduledPlanId: target.id, effectiveAt: sub.currentPeriodEnd } });
+    await scheduleEndOfPeriod(sub.id, userId, target.id);
     return this.subscription(userId, org.organizationId);
   },
 
@@ -614,6 +692,39 @@ async function subscriptionSignatureFailed(
   logger.warn({ subscriptionId: sub.id, ...diagnosis }, 'Subscription checkout signature did not verify');
   if (outcome?.status === 'active') return { status: 'active', subscriptionId: sub.id };
   throw new AppError('PAYMENT_VERIFICATION_FAILED', 'We could not verify this payment.');
+}
+
+/**
+ * Cancellation at the end of the paid period (scheduledPlanId set: a downgrade). For automatic renewal Razorpay must
+ * confirm first; the row is locked for the whole step so concurrent requests make a single provider call, and a
+ * request for something already scheduled changes nothing.
+ */
+async function scheduleEndOfPeriod(subscriptionId: string, actorUserId: string, scheduledPlanId: string | null) {
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`billing:cancel:${subscriptionId}`}, 0))`;
+      const sub = await tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+      if (sub.status !== 'ACTIVE' && sub.status !== 'PAST_DUE') throw new AppError('CONFLICT', 'This plan is no longer active');
+      if (sub.renewalMode === 'AUTO' && sub.providerSubscriptionId && (sub.provider !== paymentProvider().name || sub.mode !== paymentProvider().mode)) {
+        // Never call one payment mode's Razorpay account about another mode's subscription.
+        throw new AppError('CONFLICT', 'This plan was bought in a different payment mode and cannot be changed from here.');
+      }
+      const alreadyCancelling = sub.cancelAtPeriodEnd;
+      if (alreadyCancelling && (scheduledPlanId === null || sub.scheduledPlanId === scheduledPlanId)) return; // nothing new to schedule
+      let provider: { providerStatus: string; alreadyStopped: boolean } | null = null;
+      if (sub.renewalMode === 'AUTO' && sub.providerSubscriptionId && !alreadyCancelling) {
+        provider = await stopProviderRenewal(sub.providerSubscriptionId, true, { subscriptionId: sub.id, reason: scheduledPlanId ? 'downgrade' : 'customer_cancel' });
+      }
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: { cancelAtPeriodEnd: true, cancelledAt: sub.cancelledAt ?? new Date(), ...(scheduledPlanId ? { scheduledPlanId } : {}), ...(provider ? { providerStatus: provider.providerStatus } : {}) },
+      });
+      await billingAudit(tx, scheduledPlanId
+        ? { actorUserId, organizationId: sub.organizationId, action: 'subscription.downgrade_scheduled', entityType: 'Subscription', entityId: sub.id, before: { planId: sub.planId }, after: { scheduledPlanId, effectiveAt: sub.currentPeriodEnd, providerStatus: provider?.providerStatus ?? null } }
+        : { actorUserId, organizationId: sub.organizationId, action: 'subscription.cancel_at_period_end', entityType: 'Subscription', entityId: sub.id, after: { currentPeriodEnd: sub.currentPeriodEnd, providerSubscriptionId: sub.providerSubscriptionId, providerStatus: provider?.providerStatus ?? null, alreadyStoppedAtProvider: provider?.alreadyStopped ?? null } });
+    },
+    { timeout: 30_000, maxWait: 15_000 },
+  );
 }
 
 /** Grace end for a failed automatic renewal: never shortens an existing grace. */

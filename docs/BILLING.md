@@ -130,6 +130,27 @@ All billing data is scoped to an **Organization**, which is the billing customer
 | **Refund** | Recorded from Razorpay's refund webhooks. A full refund ends access immediately when `BILLING_REFUND_REVOKES_ACCESS=true`. |
 | **Complimentary plan** | An admin grants a plan for N days with a reason (PROMO source, no charge). It ends on its own. It is not allowed while a paid plan is active. |
 
+**How cancellation looks at Razorpay.** With automatic renewal, RankFix calls Razorpay's cancel with `cancel_at_cycle_end: 1` and records the cancellation only after Razorpay confirms it.
+
+What Razorpay documents:
+- With `cancel_at_cycle_end`, the subscription's status "changes to `cancelled` only at the end of the current billing cycle".
+- `has_scheduled_changes` and `change_scheduled_at` are described for scheduled plan updates. The docs don't say whether a cycle-end cancellation sets them.
+- `subscription.cancelled` is sent when the subscription moves to the `cancelled` state.
+- An email and SMS go out when the subscription moves to the `cancelled` state.
+- Cancelling an already-cancelled subscription is refused with "Subscription is not cancellable in cancelled status". A cycle-end cancel in the final cycle is refused as well.
+
+Seen in Test Mode (not stated in the docs):
+- After a cycle-end cancel, the API and Dashboard still showed the subscription `active`, with its next `charge_at`, `has_scheduled_changes: false` and `change_scheduled_at: null`. Treat an active status with a next charge date as expected until the cycle ends, not as a failed cancellation.
+- The customer received an SMS saying no further charges would be made right after the cancel request, not at cycle end.
+
+How RankFix handles it:
+- The request is serialized per subscription, so a repeat or a double click makes no second request.
+- Razorpay's answer must be for the same subscription. An immediate cancel must come back `cancelled`.
+- The two documented refusals above count as done only after a fetch confirms that no further charge can happen. Any other failure is shown as a failure, and nothing is recorded.
+- A subscription is never changed through the other payment mode's Razorpay account.
+
+After a new purchase or upgrade, the replaced automatic-renewal subscription is cancelled at Razorpay immediately. If that call fails, the maintenance job retries (this server's payment mode only, for 30 days, up to 25 per run) until Razorpay reports it cancelled. To match one cancellation with its subscription, run `npm run billing:reconcile-subscription -- sub_…` (read-only by default). It lists the audit entries with times, including `subscription.cancel_at_period_end` with the provider id and status. The API log also has "Subscription renewal stopped at Razorpay".
+
 Access is evaluated from the stored period at each request (`currentSubscription()`), so it is correct even if the maintenance job is late. The job (every 10 minutes) tidies statuses.
 
 ## 7. Entitlements and usage metering
@@ -440,6 +461,15 @@ Run: `cd backend && npx vitest run`.
   - redelivery and concurrent delivery of one event (applied once)
   - renewal, cancellation and refund events
   - the configuration check
+- `test/billing-cancel.test.ts` (10 tests) covers:
+  - cancel at cycle end with access to the period end, then expiry to Free
+  - provider failures that record nothing, then a retry
+  - an answer for the wrong subscription
+  - repeated and concurrent cancels (one request)
+  - "already cancelled" and "final cycle" refusals
+  - downgrades
+  - retrying the cancellation of a subscription replaced by an upgrade, including one whose period had lapsed
+  - never using one payment mode's Razorpay account for another mode's subscription
 - `test/billing-unit.test.ts` covers:
   - month-end period arithmetic
   - Razorpay signature formulas

@@ -83,9 +83,25 @@ export class FakeRazorpay implements PaymentProvider {
     this.calls.push(`fetchSubscriptionInvoices:${id}`);
     return this.invoices.filter((i) => i.subscriptionId === id).map((i) => ({ ...i }));
   }
+  /** Errors the next cancel calls throw, in order (Razorpay refusals, outages). */
+  cancelFailures: Error[] = [];
+  /** Make the next cancel answer for another subscription id. */
+  cancelAnswersFor: string | null = null;
   async cancelSubscription(id: string, atCycleEnd: boolean) {
+    this.calls.push(`cancelSubscription:${id}:${atCycleEnd}`);
+    const failure = this.cancelFailures.shift();
+    if (failure) throw failure;
     this.cancelled.push({ id, atCycleEnd });
-    return { ...this.subscriptions.get(id)!, status: atCycleEnd ? 'active' : 'cancelled' };
+    const s = this.subscriptions.get(id)!;
+    // Razorpay documents that a cycle-end cancel becomes `cancelled` only when the cycle ends; until then it stays as it
+    // was (`active` in Test Mode).
+    if (!atCycleEnd) this.subscriptions.set(id, { ...s, status: 'cancelled' });
+    const answer = { ...s, status: atCycleEnd ? s.status : 'cancelled' };
+    if (this.cancelAnswersFor) {
+      answer.id = this.cancelAnswersFor;
+      this.cancelAnswersFor = null;
+    }
+    return answer;
   }
   verifyOrderSignature(orderId: string, paymentId: string, signature: string) {
     return this.real.verifyOrderSignature(orderId, paymentId, signature);

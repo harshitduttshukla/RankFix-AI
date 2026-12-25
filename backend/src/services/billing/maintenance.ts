@@ -1,6 +1,6 @@
 import { prisma } from '../../config/database.js';
 import { logger } from '../../utils/logger.js';
-import { billingAudit, graceFrom, settleOrderPayment } from './billing.service.js';
+import { billingAudit, graceFrom, retryReplacedSubscriptionCancellations, settleOrderPayment } from './billing.service.js';
 import { billingStatus } from './config.js';
 import { paymentProvider } from './provider/index.js';
 import { reconcileSubscriptions } from './subscription-reconcile.js';
@@ -15,7 +15,7 @@ import { retryFailedWebhooks } from './webhook.service.js';
  * abandoned, so a charge whose checkout confirmation and webhook were both lost still activates or renews the plan.
  */
 export async function runBillingMaintenance(now = new Date(), opts: { reconcilePauseMs?: number } = {}) {
-  const report = { expired: 0, pastDue: 0, graceEnded: 0, abandoned: 0, reconciled: 0, subscriptionsChecked: 0, subscriptionsReconciled: 0, subscriptionReconcileFailures: 0, ordersExpired: 0, webhooksRetried: 0 };
+  const report = { expired: 0, pastDue: 0, graceEnded: 0, abandoned: 0, reconciled: 0, subscriptionsChecked: 0, subscriptionsReconciled: 0, subscriptionReconcileFailures: 0, replacedCancelled: 0, ordersExpired: 0, webhooksRetried: 0 };
   const provider = billingStatus().enabled ? paymentProvider() : null;
 
   // Paid period over, nothing renews it (manual renewal, cancelled, or a promo grant).
@@ -91,6 +91,8 @@ export async function runBillingMaintenance(now = new Date(), opts: { reconcileP
         logger.warn({ orderId: order.id, err: err instanceof Error ? err.message : String(err) }, 'Order reconciliation failed');
       }
     }
+    // Old subscriptions replaced by an upgrade whose cancellation at Razorpay failed at the time.
+    report.replacedCancelled = await retryReplacedSubscriptionCancellations(now, { pauseMs: opts.reconcilePauseMs });
     const stale = await prisma.paymentOrder.updateMany({ where: { status: 'CREATED', expiresAt: { lt: now } }, data: { status: 'EXPIRED' } });
     report.ordersExpired = stale.count;
   }

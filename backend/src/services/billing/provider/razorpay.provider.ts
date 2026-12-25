@@ -6,7 +6,7 @@ import { ProviderError, type PaymentProvider, type ProviderPayment, type Provide
 
 /* Razorpay entities as the API returns them (only the fields we read). Timestamps are Unix seconds. */
 interface RzpPayment { id: string; order_id?: string | null; invoice_id?: string | null; amount: number | string; currency: string; status: string; method?: string | null; amount_refunded?: number | string | null; error_description?: string | null; created_at: number }
-interface RzpSubscription { id: string; plan_id: string; status: string; current_start?: number | null; current_end?: number | null; paid_count?: number | null; notes?: Record<string, string> | unknown[] | null }
+interface RzpSubscription { id: string; plan_id: string; status: string; current_start?: number | null; current_end?: number | null; paid_count?: number | null; remaining_count?: number | null; notes?: Record<string, string> | unknown[] | null }
 interface RzpInvoice { id: string; subscription_id?: string | null; payment_id?: string | null; order_id?: string | null; status: string; amount: number | string; amount_paid?: number | string | null; currency: string; billing_start?: number | null; billing_end?: number | null; paid_at?: number | null }
 interface RzpRefund { id: string; payment_id: string; amount: number | string; currency: string; status: string; created_at: number }
 interface RzpPlan { id: string; period: string; interval: number; item: { name?: string; amount: number | string; currency: string }; notes?: Record<string, string> | unknown[] | null }
@@ -37,6 +37,7 @@ export const mapSubscription = (s: RzpSubscription): ProviderSubscription => ({
   currentEnd: toDate(s.current_end),
   notes: notesOf(s.notes),
   ...(typeof s.paid_count === 'number' ? { paidCount: s.paid_count } : {}),
+  ...(typeof s.remaining_count === 'number' ? { remainingCount: s.remaining_count } : {}),
 });
 
 const mapInvoice = (i: RzpInvoice): ProviderInvoice => ({
