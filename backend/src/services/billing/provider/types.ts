@@ -77,6 +77,29 @@ export interface ProviderWebhookEvent {
   redacted: Record<string, unknown>;
 }
 
+/** Why a webhook signature check failed, without the secret, the signature or the payload. */
+export interface WebhookSignatureDiagnosis {
+  reason: 'missing_signature' | 'malformed_signature' | 'non_buffer_body' | 'empty_body' | 'hmac_mismatch';
+  bodyLength: number | null;
+  /** sha256 of the exact bytes received (first 16 hex), to compare with the payload shown in the Razorpay Dashboard. */
+  bodySha256: string | null;
+  signatureLength: number | null;
+  signaturePrefix: string | null;
+  webhookSecretFingerprint: string | null;
+  /** The body was signed with the API key secret instead of the webhook secret. */
+  signedWithKeySecret: boolean;
+  event: { type: string | null; createdAt: string | null; ageSeconds: number | null } | null;
+}
+
+/** Which inputs, if any, a checkout signature that failed the documented formula was made from. */
+export interface SubscriptionSignatureDiagnosis {
+  signaturePrefix: string | null;
+  keySecretFingerprint: string | null;
+  signedReversed: boolean;
+  signedAsInvoiceOrder: boolean;
+  signedWithWebhookSecret: boolean;
+}
+
 export interface PaymentProvider {
   readonly name: string;
   readonly mode: PaymentMode;
@@ -102,6 +125,9 @@ export interface PaymentProvider {
   /** Signature over the exact raw request body. */
   verifyWebhookSignature(rawBody: Buffer, signature: string | undefined): boolean;
   parseWebhook(rawBody: Buffer, eventIdHeader: string | undefined): ProviderWebhookEvent;
+  /** Diagnostics after a failed check; never used to accept anything. */
+  diagnoseWebhookSignature?(rawBody: unknown, signature: string | undefined): WebhookSignatureDiagnosis;
+  diagnoseSubscriptionSignature?(subscriptionId: string, paymentId: string, signature: string, invoiceOrderId: string | null): SubscriptionSignatureDiagnosis;
 }
 
 export class ProviderError extends Error {

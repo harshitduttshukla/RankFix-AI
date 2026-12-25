@@ -434,6 +434,12 @@ Run: `cd backend && npx vitest run`.
   - provider errors and rate limits
   - raw-body webhook signatures
   - signatures kept out of logs
+- `test/billing-signatures.test.ts` (8 tests) covers:
+  - valid and invalid checkout signatures and what the diagnostics record (never the signature or a secret)
+  - webhook rejection reasons in the log
+  - redelivery and concurrent delivery of one event (applied once)
+  - renewal, cancellation and refund events
+  - the configuration check
 - `test/billing-unit.test.ts` covers:
   - month-end period arithmetic
   - Razorpay signature formulas
@@ -452,6 +458,8 @@ Run: `cd backend && npx vitest run`.
 | Webhook 403 "Missing CSRF token" | the deployed API is an old version without the billing routes: deploy, then restart |
 | create-subscription says automatic renewal is not set up | run `npm run billing:link-plans -- --apply` on that server's database |
 | Webhook 503 | payments are not configured on the server (Razorpay retries later) |
-| Webhook 400 | the webhook secret differs between the dashboard and `.env`, or a proxy rewrote the body (the URL must go straight to the API) |
+| Webhook 400 | the webhook secret differs between the dashboard and `.env`, or a proxy rewrote the body (the URL must go straight to the API). The API log line "Rejected webhook with an invalid signature" gives `reason`, `event.ageSeconds` (an old age means a retry of an event sent before a secret change: Razorpay signs retries with the old secret, so only new events will pass), `bodySha256` (compare with the payload in the Dashboard), `signedWithKeySecret`, and the fingerprint of the secret in use |
+| Checkout "could not verify" but the API works | `payment.signature_invalid` in the audit log: `signedReversed`, `signedAsInvoiceOrder` and `signedWithWebhookSecret` all false means Razorpay signed with a key secret this server does not have. That happens when the key secret was regenerated (with the 24-hour overlap the old secret keeps authenticating API calls). Put the current secret in `.env` and restart |
+| Not sure which values the server runs with | `npm run billing:check-config` on the server: key id, secret lengths, fingerprints, whether PM2's saved environment overrides `.env`, `#` truncation, and an API check. `npm run billing:check-config -- --fingerprint` fingerprints a value you paste, for comparison |
 | "requested URL was not found" on create-subscription | the Subscriptions product is not enabled on the Razorpay account |
 | 402 PLAN_LIMIT_REACHED | expected: the plan's limit; see Settings → Billing → Usage |

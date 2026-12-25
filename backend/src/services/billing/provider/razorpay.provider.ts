@@ -1,7 +1,8 @@
 import Razorpay from 'razorpay';
 import type { BillingInterval, PaymentMode } from '@prisma/client';
-import { hmacSha256Hex, redactPayload, signatureMatches } from './hmac.js';
-import { ProviderError, type PaymentProvider, type ProviderPayment, type ProviderPlan, type ProviderInvoice, type ProviderRefund, type ProviderSubscription, type ProviderWebhookEvent } from './types.js';
+import { createHash } from 'node:crypto';
+import { hmacSha256Hex, redactPayload, secretFingerprint, signatureMatches, signaturePrefix } from './hmac.js';
+import { ProviderError, type PaymentProvider, type ProviderPayment, type ProviderPlan, type ProviderInvoice, type ProviderRefund, type ProviderSubscription, type ProviderWebhookEvent, type SubscriptionSignatureDiagnosis, type WebhookSignatureDiagnosis } from './types.js';
 
 /* Razorpay entities as the API returns them (only the fields we read). Timestamps are Unix seconds. */
 interface RzpPayment { id: string; order_id?: string | null; invoice_id?: string | null; amount: number | string; currency: string; status: string; method?: string | null; amount_refunded?: number | string | null; error_description?: string | null; created_at: number }
@@ -208,6 +209,42 @@ export class RazorpayProvider implements PaymentProvider {
 
   parseWebhook(rawBody: Buffer, eventIdHeader: string | undefined): ProviderWebhookEvent {
     return parseRazorpayWebhook(rawBody, eventIdHeader);
+  }
+
+  diagnoseWebhookSignature(rawBody: unknown, signature: string | undefined): WebhookSignatureDiagnosis {
+    const isBuffer = Buffer.isBuffer(rawBody);
+    const body = isBuffer ? (rawBody as Buffer) : null;
+    const wellFormed = typeof signature === 'string' && /^[0-9a-f]{64}$/i.test(signature);
+    let event: WebhookSignatureDiagnosis['event'] = null;
+    if (body?.length) {
+      try {
+        const parsed = JSON.parse(body.toString('utf8')) as { event?: unknown; created_at?: unknown };
+        const created = typeof parsed.created_at === 'number' ? new Date(parsed.created_at * 1000) : null;
+        event = { type: typeof parsed.event === 'string' ? parsed.event.slice(0, 60) : null, createdAt: created?.toISOString() ?? null, ageSeconds: created ? Math.round((Date.now() - created.getTime()) / 1000) : null };
+      } catch {
+        event = null;
+      }
+    }
+    return {
+      reason: !signature ? 'missing_signature' : !wellFormed ? 'malformed_signature' : !isBuffer ? 'non_buffer_body' : !body!.length ? 'empty_body' : 'hmac_mismatch',
+      bodyLength: body?.length ?? null,
+      bodySha256: body ? createHash('sha256').update(body).digest('hex').slice(0, 16) : null,
+      signatureLength: typeof signature === 'string' ? signature.length : null,
+      signaturePrefix: wellFormed ? signaturePrefix(signature) : null,
+      webhookSecretFingerprint: secretFingerprint(this.webhookSecret),
+      signedWithKeySecret: Boolean(body && wellFormed && signatureMatches(hmacSha256Hex(this.keySecret, body), signature)),
+      event,
+    };
+  }
+
+  diagnoseSubscriptionSignature(subscriptionId: string, paymentId: string, signature: string, invoiceOrderId: string | null): SubscriptionSignatureDiagnosis {
+    return {
+      signaturePrefix: signaturePrefix(signature),
+      keySecretFingerprint: secretFingerprint(this.keySecret),
+      signedReversed: signatureMatches(hmacSha256Hex(this.keySecret, `${subscriptionId}|${paymentId}`), signature),
+      signedAsInvoiceOrder: Boolean(invoiceOrderId && this.verifyOrderSignature(invoiceOrderId, paymentId, signature)),
+      signedWithWebhookSecret: signatureMatches(hmacSha256Hex(this.webhookSecret, `${paymentId}|${subscriptionId}`), signature),
+    };
   }
 }
 

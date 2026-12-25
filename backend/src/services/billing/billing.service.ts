@@ -601,8 +601,9 @@ async function subscriptionSignatureFailed(
       diagnosis = {
         ...diagnosis,
         paymentOnThisSubscription: Boolean(inv),
-        // Which documented formula, if any, the signature was made with: tells a key problem from a formula problem.
-        signedAsInvoiceOrder: Boolean(inv?.orderId && provider.verifyOrderSignature(inv.orderId, input.razorpay_payment_id, input.razorpay_signature)),
+        // Which inputs, if any, the signature was made from: tells a secret problem from a formula problem. All false
+        // means Razorpay signed with a key secret this server does not have (for example after the secret was rotated).
+        ...provider.diagnoseSubscriptionSignature?.(sub.providerSubscriptionId!, input.razorpay_payment_id, input.razorpay_signature, inv?.orderId ?? null),
         reconciled: outcome.status,
       };
     } catch (err) {

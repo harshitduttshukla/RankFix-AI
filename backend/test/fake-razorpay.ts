@@ -99,6 +99,12 @@ export class FakeRazorpay implements PaymentProvider {
   parseWebhook(rawBody: Buffer, eventId: string | undefined) {
     return this.real.parseWebhook(rawBody, eventId);
   }
+  diagnoseWebhookSignature(rawBody: unknown, signature: string | undefined) {
+    return this.real.diagnoseWebhookSignature(rawBody, signature);
+  }
+  diagnoseSubscriptionSignature(subscriptionId: string, paymentId: string, signature: string, invoiceOrderId: string | null) {
+    return this.real.diagnoseSubscriptionSignature(subscriptionId, paymentId, signature, invoiceOrderId);
+  }
 
   // ── helpers for tests ──
   /**

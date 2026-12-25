@@ -2,9 +2,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const hmacSha256Hex = (secret: string, message: string | Buffer) => createHmac('sha256', secret).update(message).digest('hex');
 
-/** Constant-time comparison of a hex signature; false for anything malformed. */
+/** Constant-time comparison of a hex HMAC-SHA256 signature: exactly 64 hex characters, otherwise false. */
 export function signatureMatches(expectedHex: string, received: string | undefined | null) {
-  if (typeof received !== 'string' || !/^[0-9a-f]+$/i.test(received)) return false;
+  // Exact format first: Buffer.from(hex) silently drops a trailing odd character, so length alone is not enough.
+  if (typeof received !== 'string' || !/^[0-9a-f]{64}$/i.test(received) || !/^[0-9a-f]{64}$/i.test(expectedHex)) return false;
   const a = Buffer.from(expectedHex, 'hex');
   const b = Buffer.from(received.toLowerCase(), 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
@@ -25,3 +26,12 @@ export function redactPayload<T>(value: T): T {
   }
   return value;
 }
+
+/**
+ * Short, non-reversible identifier of a secret for diagnostics: compare the value a server uses with the value you
+ * expect without either being shown. Never log a secret itself.
+ */
+export const secretFingerprint = (secret: string | undefined | null) => (secret ? createHmac('sha256', 'rankfix-secret-fingerprint').update(secret).digest('hex').slice(0, 10) : null);
+
+/** The first 8 hex characters of a signature (of 64): enough to compare against a recomputation, useless to forge. */
+export const signaturePrefix = (signature: string | undefined | null) => (typeof signature === 'string' && signature.length >= 8 ? signature.slice(0, 8) : null);

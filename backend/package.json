@@ -17,7 +17,8 @@
     "billing:sync-plans": "tsx src/scripts/sync-razorpay-plans.ts",
     "billing:link-plans": "tsx src/scripts/link-razorpay-plans.ts",
     "billing:make-admin": "tsx src/scripts/make-admin.ts",
-    "billing:reconcile-subscription": "tsx src/scripts/reconcile-razorpay-subscription.ts"
+    "billing:reconcile-subscription": "tsx src/scripts/reconcile-razorpay-subscription.ts",
+    "billing:check-config": "tsx src/scripts/check-razorpay-config.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

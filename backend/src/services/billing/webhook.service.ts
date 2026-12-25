@@ -15,11 +15,15 @@ const MAX_ATTEMPTS = 6;
  * Entry point for provider webhooks. The signature is checked over the exact raw body before anything is parsed.
  * Each event id is stored once; a redelivery of a processed event is acknowledged without being applied again.
  */
-export async function receiveWebhook(rawBody: Buffer, signature: string | undefined, eventIdHeader: string | undefined) {
+export async function receiveWebhook(rawBody: Buffer, signature: string | undefined, eventIdHeader: string | undefined, meta: { contentType?: string; contentEncoding?: string; log?: Pick<typeof logger, 'warn'> } = {}) {
   const provider = webhookProvider();
   if (!provider) throw new AppError('BILLING_DISABLED', 'Payments are not configured'); // 503: the provider retries later
   if (!Buffer.isBuffer(rawBody) || !provider.verifyWebhookSignature(rawBody, signature)) {
-    logger.warn({ eventId: eventIdHeader }, 'Rejected webhook with an invalid signature');
+    // Why it failed, without the secret, the full signature or the payload. ageSeconds tells a retry of an event sent
+    // before a secret change (Razorpay signs it with the old secret) from a new event; bodySha256 can be compared with
+    // the payload shown in the Razorpay Dashboard to tell a changed body from a different secret.
+    const diagnosis = provider.diagnoseWebhookSignature?.(rawBody, signature);
+    (meta.log ?? logger).warn({ eventId: eventIdHeader, contentType: meta.contentType, contentEncoding: meta.contentEncoding, ...diagnosis }, 'Rejected webhook with an invalid signature');
     throw new AppError('PAYMENT_VERIFICATION_FAILED', 'Invalid signature');
   }
   let ev: ProviderWebhookEvent;
@@ -29,11 +33,15 @@ export async function receiveWebhook(rawBody: Buffer, signature: string | undefi
     throw new AppError('VALIDATION_ERROR', 'Unrecognised webhook body');
   }
 
-  const row = await prisma.webhookEvent.upsert({
-    where: { provider_eventId: { provider: provider.name, eventId: ev.id } },
-    create: { provider: provider.name, eventId: ev.id, eventType: ev.type, payload: ev.redacted as Prisma.InputJsonValue },
-    update: {},
-  });
+  const where = { provider_eventId: { provider: provider.name, eventId: ev.id } };
+  let row;
+  try {
+    row = await prisma.webhookEvent.upsert({ where, create: { provider: provider.name, eventId: ev.id, eventType: ev.type, payload: ev.redacted as Prisma.InputJsonValue }, update: {} });
+  } catch (err) {
+    // Two deliveries of the same event stored it at the same moment (the upsert is a read then an insert).
+    if ((err as { code?: string }).code !== 'P2002') throw err;
+    row = await prisma.webhookEvent.findUniqueOrThrow({ where });
+  }
   if (row.status === 'PROCESSED' || row.status === 'IGNORED') return { duplicate: true, status: row.status };
   try {
     return await processStoredEvent(row.id, ev, provider);
@@ -47,19 +55,31 @@ export async function receiveWebhook(rawBody: Buffer, signature: string | undefi
 }
 
 async function processStoredEvent(rowId: string, ev: ProviderWebhookEvent, provider: PaymentProvider) {
-  // Claim the row so two deliveries of the same event don't run concurrently.
-  const claimed = await prisma.webhookEvent.updateMany({ where: { id: rowId, status: { in: ['RECEIVED', 'FAILED'] } }, data: { attempts: { increment: 1 }, status: 'RECEIVED' } });
-  if (!claimed.count) return { duplicate: true };
-  try {
-    const outcome = await applyEvent(ev, provider);
-    await prisma.webhookEvent.update({ where: { id: rowId }, data: { status: outcome, processedAt: new Date(), error: null } });
-    return { duplicate: false, status: outcome };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await prisma.webhookEvent.update({ where: { id: rowId }, data: { status: 'FAILED', error: message.slice(0, 500) } });
-    logger.error({ eventId: ev.id, type: ev.type, err: message }, 'Webhook processing failed');
-    throw err;
-  }
+  // One delivery at a time per event: Razorpay can send the same event again while the first is still being applied
+  // (and the retry job may pick it up too). The lock is held by this transaction's connection until it ends; a second
+  // delivery that cannot take it is answered as a duplicate. If the first then fails, the event is stored FAILED and the
+  // maintenance job retries it.
+  const run = await prisma.$transaction(
+    async (tx) => {
+      const [lock] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtextextended(${`billing:webhook:${rowId}`}, 0)) AS ok`;
+      if (!lock?.ok) return { duplicate: true as const };
+      const claimed = await prisma.webhookEvent.updateMany({ where: { id: rowId, status: { in: ['RECEIVED', 'FAILED'] } }, data: { attempts: { increment: 1 }, status: 'RECEIVED' } });
+      if (!claimed.count) return { duplicate: true as const };
+      try {
+        const outcome = await applyEvent(ev, provider);
+        await prisma.webhookEvent.update({ where: { id: rowId }, data: { status: outcome, processedAt: new Date(), error: null } });
+        return { duplicate: false as const, status: outcome };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        await prisma.webhookEvent.update({ where: { id: rowId }, data: { status: 'FAILED', error: message.slice(0, 500) } });
+        logger.error({ eventId: ev.id, type: ev.type, err: message }, 'Webhook processing failed');
+        return { duplicate: false as const, error: err };
+      }
+    },
+    { timeout: 30_000, maxWait: 10_000 },
+  );
+  if ('error' in run) throw run.error;
+  return run;
 }
 
 /** Retries stored events that failed (the maintenance job calls this). */
