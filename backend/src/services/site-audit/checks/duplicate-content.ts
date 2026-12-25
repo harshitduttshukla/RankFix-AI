@@ -1,10 +1,13 @@
 import { defineCheck, type Page } from './helpers.js';
-import { simhashSimilarity } from '../similarity.js';
+import { decodeMinhash, minhashSimilarity } from '../similarity.js';
 import type { AffectedItem } from '../types.js';
 
+/** Pages compared for near-duplicates (pairwise, so the cost grows with the square of this). */
+const MAX_COMPARED = 5000;
+
 /**
- * Exact duplicates (same content hash) and near-duplicates (SimHash similarity ≥ threshold), clustered with
- * union-find. Noindex pages are not compared; pages canonicalised to another URL are not counted; they are listed as handled by canonical.
+ * Exact duplicates (same content hash) and near-duplicates (MinHash: share of 3-word phrases in common ≥ threshold),
+ * grouped around a leader page: every member is compared with the leader itself, never through another member. Noindex pages are not compared; pages canonicalised to another URL are not counted; they are listed as handled by canonical.
  */
 export default defineCheck(
   {
@@ -33,64 +36,64 @@ export default defineCheck(
     groupBy: { label: 'Content group', field: 'groupLabel' },
   },
   (ctx) => {
-    const eligible = ctx.pages.filter((p) => !p.html.noindex && p.html.wordCount >= ctx.t.duplicateContentMinWords && (p.html.contentHash || p.html.simhash));
-    const parent = new Map<string, string>(eligible.map((p) => [p.url, p.url]));
-    const find = (x: string): string => {
-      const px = parent.get(x)!;
-      if (px === x) return x;
-      const r = find(px);
-      parent.set(x, r);
-      return r;
-    };
-    const union = (a: string, b: string) => parent.set(find(a), find(b));
-    const pairSimilarity = new Map<string, number>(); // url → best similarity to another member
-    const exact = new Set<string>(); // urls whose text is byte-identical to another page's
-
-    const byHash = new Map<string, Page[]>();
-    for (const p of eligible) if (p.html.contentHash) (byHash.get(p.html.contentHash) ?? byHash.set(p.html.contentHash, []).get(p.html.contentHash)!).push(p);
-    for (const group of byHash.values()) {
-      for (let i = 1; i < group.length; i++) union(group[0]!.url, group[i]!.url);
-      if (group.length > 1) for (const p of group) {
-        pairSimilarity.set(p.url, 1);
-        exact.add(p.url);
+    const eligible = ctx.pages.filter((p) => !p.html.noindex && p.html.wordCount >= ctx.t.duplicateContentMinWords && (p.html.contentHash || p.html.minhash));
+    const sig = new Map<string, Uint32Array>();
+    for (const p of eligible.slice(0, MAX_COMPARED)) {
+      const s = decodeMinhash(p.html.minhash);
+      if (s) sig.set(p.url, s);
+    }
+    // Leaders first: pages that are not canonicalised elsewhere, then shorter URLs (usually the main version).
+    const ordered = [...eligible].sort(
+      (a, b) => Number(ctx.isCanonicalised(a)) - Number(ctx.isCanonicalised(b)) || a.url.length - b.url.length || a.url.localeCompare(b.url),
+    );
+    // Every member must match the group's leader directly. Grouping by "A is like B and B is like C" (union-find)
+    // chained unrelated template pages into one group of a hundred.
+    const assigned = new Set<string>();
+    const groups: { lead: Page; members: { page: Page; sim: number; exact: boolean }[] }[] = [];
+    for (let i = 0; i < ordered.length; i++) {
+      const lead = ordered[i]!;
+      if (assigned.has(lead.url) || ctx.isCanonicalised(lead)) continue;
+      const leadSig = sig.get(lead.url);
+      const members: { page: Page; sim: number; exact: boolean }[] = [];
+      for (let j = i + 1; j < ordered.length; j++) {
+        const p = ordered[j]!;
+        if (assigned.has(p.url)) continue;
+        const exact = Boolean(lead.html.contentHash && lead.html.contentHash === p.html.contentHash);
+        let sim = exact ? 1 : 0;
+        if (!exact) {
+          const ps = leadSig && sig.get(p.url);
+          if (!ps) continue;
+          sim = minhashSimilarity(leadSig!, ps);
+          if (sim < ctx.t.nearDuplicateSimilarity) continue;
+          // MinHash can reach 100% without the text being identical; cap it so only real copies read as 100%.
+          sim = Math.min(sim, 0.99);
+        }
+        members.push({ page: p, sim, exact });
       }
-    }
-    const hashed = eligible.filter((p) => p.html.simhash).slice(0, 5000);
-    for (let i = 0; i < hashed.length; i++) {
-      for (let j = i + 1; j < hashed.length; j++) {
-        const a = hashed[i]!;
-        const b = hashed[j]!;
-        if (a.html.contentHash && a.html.contentHash === b.html.contentHash) continue;
-        const sim = simhashSimilarity(a.html.simhash!, b.html.simhash!);
-        if (sim < ctx.t.nearDuplicateSimilarity) continue;
-        union(a.url, b.url);
-        // SimHash can reach 100% without the text being identical; cap it so only real copies read as 100%.
-        const shown = Math.min(sim, 0.99);
-        for (const p of [a, b]) pairSimilarity.set(p.url, Math.max(pairSimilarity.get(p.url) ?? 0, shown));
-      }
+      if (!members.length) continue;
+      assigned.add(lead.url);
+      for (const m of members) assigned.add(m.page.url);
+      groups.push({ lead, members });
     }
 
-    const clusters = new Map<string, Page[]>();
-    for (const p of eligible) {
-      const root = find(p.url);
-      (clusters.get(root) ?? clusters.set(root, []).get(root)!).push(p);
-    }
     const affected: AffectedItem[] = [];
     const handledByCanonical: { url: string; canonical: string }[] = [];
     let n = 0;
-    for (const cluster of clusters.values()) {
-      if (cluster.length < 2) continue;
-      const real = cluster.filter((p) => !ctx.isCanonicalised(p));
-      for (const p of cluster) if (ctx.isCanonicalised(p)) handledByCanonical.push({ url: p.url, canonical: p.html.canonicals[0]! });
-      if (real.length < 2) continue;
+    for (const { lead, members } of groups) {
+      for (const m of members) if (ctx.isCanonicalised(m.page)) handledByCanonical.push({ url: m.page.url, canonical: m.page.html.canonicals[0]! });
+      const real = members.filter((m) => !ctx.isCanonicalised(m.page));
+      if (!real.length) continue;
       n++;
-      const lead = real[0]!;
-      const groupLabel = `${lead.html.titles[0] ?? lead.url} (+${real.length - 1} similar)`;
-      for (const p of real) {
-        const sim = pairSimilarity.get(p.url) ?? 1;
+      const size = real.length + 1;
+      const groupLabel = `${lead.html.titles[0] ?? lead.url} (+${real.length} similar)`;
+      const groupKey = `content-${lead.url}`;
+      const leadExact = real.some((m) => m.exact);
+      const leadSim = Math.max(...real.map((m) => m.sim));
+      const rows = [{ page: lead, sim: leadSim, exact: leadExact }, ...real];
+      for (const r of rows) {
         affected.push({
-          url: p.url,
-          details: { groupKey: `content-${find(p.url)}`, groupLabel, groupSize: real.length, match: exact.has(p.url) ? 'Exact' : 'Near-duplicate', similarity: Math.round(sim * 100) / 100, wordCount: p.html.wordCount },
+          url: r.page.url,
+          details: { groupKey, groupLabel, groupSize: size, match: r.exact ? 'Exact' : 'Near-duplicate', similarity: Math.round(r.sim * 100) / 100, wordCount: r.page.html.wordCount },
         });
       }
     }

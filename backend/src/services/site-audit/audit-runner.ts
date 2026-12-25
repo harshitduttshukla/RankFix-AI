@@ -459,29 +459,48 @@ class AuditRun {
   }
 
   // ── link / image / resource checks ──
+  /**
+   * Status checks after the crawl, most useful first, within maxUrlChecks and linkCheckMaxMs:
+   * 1. internal pages that were discovered but not crawled (page or time limit), so links to them are not "unchecked";
+   * 2. images and files on the site; 3. external links and images, the most-linked first.
+   */
   async checkLinks() {
     if (this.stopReason === 'cancelled') return;
     await siteAuditRepository.update(this.audit.id, { phase: 'checking_links' });
     const checker = new UrlChecker({ userAgent: this.ua, timeoutMs: this.config.urlCheckTimeoutMs, concurrency: this.config.urlCheckConcurrency, maxRedirects: this.config.maxRedirects, policy: this.opts.policy });
-    const resources = [...this.resources].filter((u) => !this.urls.has(u));
-    const externals = [...this.externals].filter((u) => !this.urls.has(u));
-    const all = [...resources.map((u) => ['resource', u] as const), ...externals.map((u) => ['external', u] as const)];
+    const linkedBy = new Map<string, Set<string>>();
+    for (const l of this.links) (linkedBy.get(l.targetUrl) ?? linkedBy.set(l.targetUrl, new Set()).get(l.targetUrl)!).add(l.sourceUrl);
+    const mostLinked = (a: string, b: string) => (linkedBy.get(b)?.size ?? 0) - (linkedBy.get(a)?.size ?? 0);
+    const queued = new Set<string>();
+    const fresh = (u: string) => !this.urls.has(u) && !queued.has(u) && Boolean(queued.add(u));
+    const pages = this.audit.mode === 'single' ? [] : [...this.linkQueue, ...this.sitemapQueue].filter(fresh).sort(mostLinked);
+    const resources = [...this.resources].filter(fresh).sort(mostLinked);
+    const externals = [...this.externals].filter(fresh).sort(mostLinked);
+    const all = [...pages.map((u) => ['page', u] as const), ...resources.map((u) => ['resource', u] as const), ...externals.map((u) => ['external', u] as const)];
     const todo = all.slice(0, this.config.maxUrlChecks);
-    this.site.limits.urlChecksCapped = all.length - todo.length;
+    const deadline = Date.now() + this.config.linkCheckMaxMs;
+    let next = 0;
     let checked = 0;
+    let done = 0;
     const batch: UrlFact[] = [];
-    await Promise.all(
-      todo.map(async ([kind, url]) => {
-        if (kind === 'resource' && !this.robots.isAllowed(url) && this.config.respectRobots) {
+    const worker = async () => {
+      while (next < todo.length && Date.now() < deadline) {
+        const [kind, url] = todo[next++]!;
+        done++;
+        if (kind !== 'external' && this.config.respectRobots && !this.robots.isAllowed(url)) {
           batch.push(this.blankFact(url, kind, { errorCode: 'ROBOTS_BLOCKED', errorMessage: 'Disallowed by robots.txt', robotsBlocked: true }));
-          return;
+          continue;
         }
         const r = await checker.check(url);
         checked++;
-        batch.push(this.blankFact(url, kind, { ...r, isHtml: false }));
+        // A page only status-checked here has no parsed HTML: content checks skip it, link and status checks use it.
+        const isHtml = kind === 'page' && (r.finalStatus ?? r.statusCode ?? 0) < 400 && /html/i.test(r.contentType ?? '');
+        batch.push(this.blankFact(url, kind, { ...r, isHtml }));
         if (checked % 50 === 0) await siteAuditRepository.update(this.audit.id, { linksChecked: checked });
-      }),
-    );
+      }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, this.config.urlCheckConcurrency) }, worker));
+    this.site.limits.urlChecksCapped = all.length - done;
     for (const f of batch) this.urls.set(f.url, f);
     for (let i = 0; i < batch.length; i += 500) await siteAuditRepository.insertUrls(this.org, this.audit.id, batch.slice(i, i + 500));
     await siteAuditRepository.update(this.audit.id, { linksChecked: checked });

@@ -71,7 +71,7 @@ The env vars are in `backend/.env.example`; all are optional:
 |---|---|---|
 | `AUDIT_USER_AGENT` | `RankFixBot/1.0` | User agent and robots.txt token for the audit crawler |
 | `AUDIT_MAX_PAGES` | 500 | Upper limit for the per-website "max pages" setting |
-| `AUDIT_MAX_URL_CHECKS` | 2000 | How many link targets (internal, external, images) one audit checks; the rest are reported as skipped |
+| `AUDIT_MAX_URL_CHECKS` | 10000 | How many URLs one audit status-checks after the crawl: uncrawled internal pages first, then the site's images and files, then external links (most-linked first). The rest, and any not reached within 20 minutes, are reported as skipped |
 | `AUDIT_CONCURRENCY` / `AUDIT_DELAY_MS` | 5 / 100 | Parallel requests and the pause between them |
 | `AUDIT_REQUEST_TIMEOUT_MS` / `AUDIT_MAX_DURATION_MS` | 15 s / 45 min | Per request and per audit. An audit that hits the time limit ends as PARTIAL |
 | `AUDIT_RENDER_JS` | false | Render each page with Playwright before checking it (slower) |

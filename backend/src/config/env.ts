@@ -75,7 +75,7 @@ const EnvSchema = z.object({
   AUDIT_USER_AGENT: z.string().min(3).default('RankFixBot/1.0'),
   // Server ceiling. The per-plan cap (audit_max_pages) applies below it.
   AUDIT_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(3000),
-  AUDIT_MAX_URL_CHECKS: z.coerce.number().int().min(0).max(100_000).default(2000),
+  AUDIT_MAX_URL_CHECKS: z.coerce.number().int().min(0).max(100_000).default(10_000),
   AUDIT_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(5),
   AUDIT_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
   AUDIT_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(100),

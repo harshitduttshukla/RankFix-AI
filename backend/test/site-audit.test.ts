@@ -261,6 +261,34 @@ describe('site audit end to end (fixture site)', () => {
     }
   });
 
+  it('status-checks internal pages left over at the page limit, so links to them are not reported as unchecked', { timeout: 60_000 }, async () => {
+    const small = await new FixtureSite().start();
+    try {
+      const u = (p: string) => small.url('limit.test', p);
+      const page = (title: string, links: string[]) =>
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${title}</h1>${links.map((l) => `<a href="${l}">${l}</a>`).join(' ')}</body></html>`;
+      small.routes.set('/robots.txt', { type: 'text/plain', body: 'User-agent: *\n' });
+      small.routes.set('/', page('Home page of the small site with five sections', ['/one', '/two', '/three', '/four', '/gone']));
+      for (const p of ['/one', '/two', '/three', '/four']) small.routes.set(p, page(`Section ${p} of the small site with a long title`, ['/', '/gone']));
+
+      const c = await clientWithProject('limit');
+      const web = await prisma.website.create({
+        data: { organizationId: c.project.organizationId, projectId: c.project.id, baseUrl: u('').replace(/\/$/, ''), hostname: 'limit.test' },
+      });
+      await c.put(`/api/websites/${web.id}/audit-settings`, { maxPages: 2, speedTest: false, speedSampleSize: 0 }).expect(200);
+      const { id, overview: o } = await audit(c, web.id);
+      expect(o.audit.pagesCrawled).toBe(2);
+      // /gone was never crawled (page limit), but its 404 is known from the status check after the crawl.
+      expect(check(o, 'pages_4xx').count).toBe(1);
+      const broken = (await c.get(`/api/websites/${web.id}/audits/${id}/issues?type=broken_internal_links`).expect(200)).body;
+      expect(JSON.stringify(broken)).toContain(u('/gone'));
+      const row = await prisma.siteAuditCheck.findFirst({ where: { auditId: id, issueType: 'broken_internal_links' } });
+      expect((row?.skipped as { skippedCount?: number } | null)?.skippedCount ?? 0).toBe(0);
+    } finally {
+      await small.stop();
+    }
+  });
+
   it('a resumed audit still checks images and external links found before the restart', { timeout: 120_000 }, async () => {
     const c = await clientWithProject('resume');
     const web = await websiteFor(c);

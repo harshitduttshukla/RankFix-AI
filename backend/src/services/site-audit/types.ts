@@ -43,10 +43,13 @@ export interface HtmlFacts {
   mixedContent: string[]; // http:// subresources on an https page
   images: PageImage[];
   linkCount: number;
-  wordCount: number;
+  wordCount: number; // words of main content (navigation, header, footer and sidebars left out)
+  /** Every visible word on the page, menus and footer included: how Ubersuggest and similar tools count. Absent in facts stored before it was added. */
+  wordCountAll?: number;
   textHtmlRatio: number;
   contentHash: string | null;
-  simhash: string | null; // 64-bit SimHash (hex) of 3-word shingles, for near-duplicate detection
+  /** MinHash signature (base64) of the main text's 3-word shingles, for near-duplicate detection (see similarity.ts). */
+  minhash?: string | null;
   pagination: string[]; // rel=next / rel=prev targets
   appShell: boolean; // looks like a JavaScript app shell (content checks may be unreliable)
   rendered: boolean; // content facts come from a Playwright render

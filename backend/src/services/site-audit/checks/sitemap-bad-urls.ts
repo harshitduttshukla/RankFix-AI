@@ -34,7 +34,9 @@ export default defineCheck(
     }
     return {
       affected,
-      note: ctx.site.limits.pageLimitReached ? 'Sitemap URLs beyond the page limit were not checked.' : undefined,
+      note: ctx.site.limits.pageLimitReached
+        ? `Sitemap URLs beyond the page limit were only status-checked (noindex and canonical not read)${ctx.site.limits.urlChecksCapped ? '; some were not checked at all (link-check limit)' : ''}.`
+        : undefined,
     };
   },
 );

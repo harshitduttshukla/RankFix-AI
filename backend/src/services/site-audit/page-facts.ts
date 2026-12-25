@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import * as cheerio from 'cheerio';
 import type { CheerioAPI } from 'cheerio';
-import { extractPage, normText } from '../crawler/extract.js';
+import { countWords, extractPage, normText } from '../crawler/extract.js';
 import { robotsToken } from '../crawler/robots.service.js';
-import { simhash } from './similarity.js';
+import { minhash } from './similarity.js';
 import { normalizeAuditUrl } from './audit-url.js';
 import type { ExtractedAuditLink, HtmlFacts, PageImage } from './types.js';
 
@@ -196,9 +196,10 @@ export function extractAuditFacts(input: PageFactsInput, rendered = false): { fa
     images,
     linkCount,
     wordCount: page.wordCount,
+    wordCountAll: countWords(visible),
     textHtmlRatio,
     contentHash,
-    simhash: page.wordCount >= 20 ? simhash(normalizedBody) : null,
+    minhash: page.wordCount >= 20 ? minhash(normalizedBody) : null,
     pagination: [...new Set(pagination)],
     appShell: page.quality.appShell,
     rendered,

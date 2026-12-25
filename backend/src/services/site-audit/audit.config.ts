@@ -26,7 +26,9 @@ export const AUDIT_THRESHOLDS = {
   thinContentWords: 200,
   minTextHtmlRatio: 0.1,
   duplicateContentMinWords: 50, // pages shorter than this are not compared for duplicate content
-  nearDuplicateSimilarity: 0.9, // SimHash similarity (0..1) at or above which two pages are near-duplicates
+  // Share of 3-word phrases two pages have in common (MinHash estimate, 0..1) at or above which they are near-duplicates.
+  // Template pages that differ in a place name and a few lines share about half their phrases and are not flagged.
+  nearDuplicateSimilarity: 0.85,
 
   // F. URLs
   urlMaxChars: 100,
@@ -78,6 +80,8 @@ export interface AuditCrawlConfig {
   /** Status checks for external links, images and non-HTML files (HEAD, GET fallback). */
   maxUrlChecks: number;
   urlCheckConcurrency: number;
+  /** Time budget for the status-check phase after the crawl; URLs not reached in time count as capped. */
+  linkCheckMaxMs: number;
   urlCheckTimeoutMs: number;
   /** Infinite-space guards: calendars, faceted filters, session ids. */
   maxQueryVariantsPerPath: number;
@@ -117,7 +121,8 @@ export function auditCrawlConfig(overrides: Partial<AuditCrawlConfig> = {}): Aud
     maxSitemapFiles: 50,
     maxSitemapUrls: 50_000,
     maxUrlChecks: env.AUDIT_MAX_URL_CHECKS,
-    urlCheckConcurrency: 5,
+    urlCheckConcurrency: 10,
+    linkCheckMaxMs: 20 * 60_000,
     urlCheckTimeoutMs: Math.min(env.AUDIT_REQUEST_TIMEOUT_MS, 10_000),
     maxQueryVariantsPerPath: 30,
     maxUrlsPerPattern: 200,

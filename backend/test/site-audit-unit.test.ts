@@ -11,7 +11,7 @@ import { buildFixGuide } from '../src/services/site-audit/fix-guide.js';
 import { extractAuditFacts } from '../src/services/site-audit/page-facts.js';
 import { runChecks } from '../src/services/site-audit/run-checks.js';
 import { computeScore, scoreBand } from '../src/services/site-audit/score.js';
-import { simhash, simhashSimilarity } from '../src/services/site-audit/similarity.js';
+import { decodeMinhash, minhash, minhashSimilarity } from '../src/services/site-audit/similarity.js';
 import type { AuditContext, LinkFact, SiteFacts, UrlFact } from '../src/services/site-audit/types.js';
 
 const O = 'https://ex.com';
@@ -377,11 +377,22 @@ describe('duplicate grouping', () => {
 
 describe('near-duplicate detection', () => {
   const base = text(400, 'article');
-  it('identical text has similarity 1; a few changed words stays ≥ 90%; unrelated text is far apart', () => {
+  const sim = (a: string, b: string) => minhashSimilarity(decodeMinhash(minhash(a))!, decodeMinhash(minhash(b))!);
+  /** Replaces words [from, from + n) of a space-separated text. */
+  const swap = (t: string, from: number, n: number, seed: string) =>
+    t.split(' ').map((w, i) => (i >= from && i < from + n ? `${seed}${i}` : w)).join(' ');
+
+  it('identical text has similarity 1; a few changed words stays ≥ 85%; unrelated text is far apart', () => {
     const nearly = base.replace('articlealpha0', 'changed').replace('articleriver1', 'edited').replace('articlestone2', 'tweaked');
-    expect(simhashSimilarity(simhash(base), simhash(base))).toBe(1);
-    expect(simhashSimilarity(simhash(base), simhash(nearly))).toBeGreaterThanOrEqual(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
-    expect(simhashSimilarity(simhash(base), simhash(text(400, 'unrelated')))).toBeLessThan(0.8);
+    expect(sim(base, base)).toBe(1);
+    expect(sim(base, nearly)).toBeGreaterThanOrEqual(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+    expect(sim(base, text(400, 'unrelated'))).toBeLessThan(0.2);
+  });
+
+  it('a signature from an older version or of empty text decodes to null', () => {
+    expect(minhash('')).toBeNull();
+    expect(decodeMinhash('ff00ff00ff00ff00')).toBeNull();
+    expect(decodeMinhash(null)).toBeNull();
   });
 
   it('a block repeated many times (URL-encoded HTML in a post) does not make unrelated pages near-duplicates', () => {
@@ -389,7 +400,15 @@ describe('near-duplicate detection', () => {
     const junk = Array.from({ length: 300 }, () => '%0D%0A%20%20%20%20%3Ctable%20style%3D%22width%3A100%25%22%3E').join('');
     const a = `${text(500, 'pune')} ${junk}`;
     const b = `${text(300, 'property')} ${junk}`;
-    expect(simhashSimilarity(simhash(a), simhash(b))).toBeLessThan(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+    expect(sim(a, b)).toBeLessThan(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+  });
+
+  it('template pages that share a layout but differ in place names and some lines are not near-duplicates', () => {
+    const template = text(300, 'servicedapartment');
+    const city = (name: string) => `${template} ${text(100, name)}`;
+    expect(sim(city('nagpur'), city('manhattan'))).toBeLessThan(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+    const ctx = build((s) => void ((s[1]!.body = `<p>${city('nagpur')}</p>`), (s[2]!.body = `<p>${city('manhattan')}</p>`), (s[3]!.body = `<p>${city('lowerparel')}</p>`)));
+    expect(statusOf(ctx, 'duplicate_content').affected).toHaveLength(0);
   });
 
   it('duplicate_content clusters exact and near duplicates with a similarity %', () => {
@@ -402,8 +421,23 @@ describe('near-duplicate detection', () => {
     const kinds = [...groups.values()].map((g) => g[0]!.match).sort();
     expect(kinds).toEqual(['Exact', 'Near-duplicate']);
     const near = [...groups.values()].find((g) => g[0]!.match === 'Near-duplicate')!;
-    expect(near[0]!.similarity).toBeGreaterThanOrEqual(0.9);
+    expect(near[0]!.similarity).toBeGreaterThanOrEqual(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
     expect(near[0]!.similarity).toBeLessThan(1);
+  });
+
+  it('does not chain pages into one group: B is like A and C is like B, but C is not like A', () => {
+    const a = text(1000, 'chain');
+    const b = swap(a, 0, 80, 'startedit');
+    const c = swap(b, 920, 80, 'endedit');
+    expect(sim(a, b)).toBeGreaterThanOrEqual(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+    expect(sim(b, c)).toBeGreaterThanOrEqual(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+    expect(sim(a, c)).toBeLessThan(AUDIT_THRESHOLDS.nearDuplicateSimilarity);
+    // /about-us is the shortest URL of the three, so it leads the group.
+    const ctx = build((s) => void ((s[4]!.body = `<p>${a}</p>`), (s[1]!.body = `<p>${b}</p>`), (s[2]!.body = `<p>${c}</p>`)));
+    const o = statusOf(ctx, 'duplicate_content');
+    const urls = o.affected.map((x) => new URL(x.url).pathname).sort();
+    expect(urls).toEqual(['/about-us', '/guides/seo-checklist']);
+    expect(o.affected.every((x) => x.details!.groupSize === 2)).toBe(true);
   });
 });
 

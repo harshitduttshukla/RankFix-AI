@@ -52,7 +52,8 @@ export function buildFixGuide(meta: CheckMeta, url: string, details: Record<stri
       steps.push(Number(d.ttfbMs) > AUDIT_THRESHOLDS.slowTtfbMs ? 'The server is slow to respond: add page caching or a CDN, then check slow queries.' : 'The server is fine; reduce HTML size and blocking resources.');
       break;
     case 'low_word_count':
-      current.push(`Word count: ${d.wordCount} (target ${d.target}+)`);
+      current.push(`Main-content words: ${d.wordCount} (target ${d.target}+)`);
+      if (typeof d.wordCountAll === 'number') current.push(`All words, menus and footer included: ${d.wordCountAll}`);
       break;
     case 'url_poorly_formatted':
       current.push(`Problems: ${(d.problems as string[]).join(', ')}`);
