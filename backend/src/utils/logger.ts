@@ -20,6 +20,9 @@ export const REDACT_PATHS = [
   'req.headers["x-razorpay-signature"]',
   '*.razorpay_signature',
   '*.signature',
+  // The double-submit CSRF token (header copy of the csrf_token cookie, which the cookie rule already hides).
+  'req.headers["x-csrf-token"]',
+  '*.headers["x-csrf-token"]',
 ];
 
 const options: LoggerOptions = {

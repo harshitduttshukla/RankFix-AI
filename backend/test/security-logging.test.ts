@@ -44,6 +44,30 @@ describe('SEC-01: authentication cookies never reach the logs', () => {
   });
 });
 
+describe('SEC-01: the CSRF token never reaches the logs', () => {
+  it('redacts the x-csrf-token request header on a state-changing request', async () => {
+    const { app, lines } = loggedApp();
+    const agent = request.agent(app);
+    const csrf: string = (await agent.get('/api/auth/csrf').expect(200)).body.csrfToken;
+    expect(csrf.length).toBeGreaterThan(10);
+
+    await agent.post('/api/auth/login').set('x-csrf-token', csrf).send({ email: `nobody-${Date.now()}@example.com`, password: 'wrong password 1' });
+
+    const loginLines = lines.map((l) => JSON.parse(l)).filter((l) => l.req?.url === '/api/auth/login');
+    expect(loginLines).toHaveLength(1);
+    expect(loginLines[0].req.headers['x-csrf-token']).toBe('[Redacted]');
+    expect(lines.join('\n')).not.toContain(csrf);
+  });
+
+  it('redacts it wherever a headers object is logged', () => {
+    const lines: string[] = [];
+    const log = createLogger({ write: (msg: string) => void lines.push(msg) });
+    log.info({ upstream: { headers: { 'x-csrf-token': 'csrf-secret-value-123', accept: 'json' } } }, 'proxied');
+    expect(lines.join('\n')).not.toContain('csrf-secret-value-123');
+    expect(JSON.parse(lines[0]!).upstream.headers.accept).toBe('json');
+  });
+});
+
 describe('SEC-03: proxy trust', () => {
   it('parses TRUST_PROXY safely', () => {
     expect(TrustProxy.parse(undefined)).toBe('loopback');
